@@ -3,7 +3,7 @@ import {
   DEFAULT_WHATSAPP_PREFS,
   getProfileSignature,
 } from '../data/defaults';
-import type { ActionStatus, AiAnalysis, MypeProfile, WhatsappPrefs } from '../types';
+import type { ActionStatus, AiAnalysis, Language, MypeProfile, WhatsappPrefs } from '../types';
 
 const KEYS = {
   PROFILE: 'yakuadapt_profile_v1',
@@ -13,6 +13,7 @@ const KEYS = {
   WHATSAPP_PREFS: 'yakuadapt_whatsapp_prefs_v1',
   TRAININGS_DONE: 'yakuadapt_trainings_done_v1',
   FINANCE: 'yakuadapt_finance_v1',
+  LANGUAGE: 'yakuadapt_language_v1',
 };
 
 function safeRead<T>(key: string, fallback: T): T {
@@ -36,9 +37,25 @@ function safeWrite<T>(key: string, value: T): void {
 export function loadProfile(): MypeProfile {
   const stored = safeRead<Partial<MypeProfile> | null>(KEYS.PROFILE, null);
   if (!stored) return DEFAULT_PROFILE;
+  const mergedArea = stored.cultivatedArea ?? DEFAULT_PROFILE.cultivatedArea;
+  const inferredUnit = stored.cultivatedAreaUnit
+    ? stored.cultivatedAreaUnit
+    : mergedArea.toLowerCase().includes('ha')
+      ? 'ha'
+      : mergedArea.toLowerCase().includes('topo')
+        ? 'topos'
+        : 'm²';
+  const inferredValue =
+    stored.cultivatedAreaValue ??
+    (mergedArea.match(/[\d.,]+/)?.[0] || DEFAULT_PROFILE.cultivatedAreaValue);
+
   return {
     ...DEFAULT_PROFILE,
     ...stored,
+    cultivatedArea: mergedArea,
+    cultivatedAreaUnit: inferredUnit,
+    cultivatedAreaValue: inferredValue,
+    additionalNotes: stored.additionalNotes ?? DEFAULT_PROFILE.additionalNotes,
     vulnerabilities: {
       ...DEFAULT_PROFILE.vulnerabilities,
       ...(stored.vulnerabilities ?? {}),
@@ -64,8 +81,14 @@ interface CachedAnalysisRecord {
   analysis: AiAnalysis;
 }
 
-export function loadCachedAnalysis(profile: MypeProfile): AiAnalysis | null {
-  const cached = safeRead<CachedAnalysisRecord | null>(KEYS.ANALYSIS, null);
+export function loadCachedAnalysis(
+  profile: MypeProfile,
+  language: Language = 'es'
+): AiAnalysis | null {
+  const cached = safeRead<CachedAnalysisRecord | null>(
+    `${KEYS.ANALYSIS}_${language}`,
+    null
+  );
   if (!cached) return null;
   const todayKey = new Date().toISOString().slice(0, 10);
   if (
@@ -79,22 +102,34 @@ export function loadCachedAnalysis(profile: MypeProfile): AiAnalysis | null {
 
 export function saveCachedAnalysis(
   profile: MypeProfile,
-  analysis: AiAnalysis
+  analysis: AiAnalysis,
+  language: Language = 'es'
 ): void {
   const record: CachedAnalysisRecord = {
     signature: getProfileSignature(profile),
     dateKey: new Date().toISOString().slice(0, 10),
     analysis,
   };
-  safeWrite(KEYS.ANALYSIS, record);
+  safeWrite(`${KEYS.ANALYSIS}_${language}`, record);
 }
 
 export function clearCachedAnalysis(): void {
   try {
     localStorage.removeItem(KEYS.ANALYSIS);
+    localStorage.removeItem(`${KEYS.ANALYSIS}_es`);
+    localStorage.removeItem(`${KEYS.ANALYSIS}_qu`);
   } catch {
     // ignore
   }
+}
+
+export function loadLanguage(): Language {
+  const stored = safeRead<string>(KEYS.LANGUAGE, 'es');
+  return stored === 'qu' ? 'qu' : 'es';
+}
+
+export function saveLanguage(lang: Language): void {
+  safeWrite(KEYS.LANGUAGE, lang);
 }
 
 export function loadActionStatuses(): Record<string, ActionStatus> {

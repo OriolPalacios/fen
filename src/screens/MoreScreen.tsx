@@ -3,35 +3,44 @@ import {
   ArrowRight,
   BarChart3,
   BookOpen,
+  Building2,
   Droplets,
   MessageSquare,
   Sprout,
   TrendingUp,
-  UserCog,
 } from 'lucide-react';
-import type { MypeProfile, ScreenId } from '../types';
+import { t, type TranslationKey } from '../i18n/translations';
+import type { Language, MypeProfile, ScreenId } from '../types';
 
 interface MoreScreenProps {
   profile: MypeProfile;
+  language: Language;
   onNavigate: (screen: ScreenId) => void;
 }
 
-const MENU_ITEMS: { id: ScreenId; label: string; icon: React.ReactNode }[] = [
-  { id: 'production', label: 'Mi producción', icon: <Sprout className="w-4 h-4 text-[#12372A]" /> },
-  { id: 'simulator', label: 'Simulador hídrico', icon: <Droplets className="w-4 h-4 text-[#12372A]" /> },
-  { id: 'business', label: 'Gestión empresarial', icon: <BarChart3 className="w-4 h-4 text-[#12372A]" /> },
-  { id: 'training', label: 'Capacitaciones', icon: <BookOpen className="w-4 h-4 text-[#12372A]" /> },
-  { id: 'market', label: 'Inteligencia de mercado', icon: <TrendingUp className="w-4 h-4 text-[#12372A]" /> },
-  { id: 'whatsapp', label: 'Configuración y WhatsApp', icon: <MessageSquare className="w-4 h-4 text-[#12372A]" /> },
+const MENU_ITEMS: { id: ScreenId; labelKey: TranslationKey; icon: React.ReactNode }[] = [
+  { id: 'profile', labelKey: 'menuProfile', icon: <Building2 className="w-4 h-4 text-[#12372A]" /> },
+  { id: 'production', labelKey: 'menuProduction', icon: <Sprout className="w-4 h-4 text-[#12372A]" /> },
+  { id: 'simulator', labelKey: 'menuSimulator', icon: <Droplets className="w-4 h-4 text-[#12372A]" /> },
+  { id: 'business', labelKey: 'menuBusiness', icon: <BarChart3 className="w-4 h-4 text-[#12372A]" /> },
+  { id: 'training', labelKey: 'menuTraining', icon: <BookOpen className="w-4 h-4 text-[#12372A]" /> },
+  { id: 'market', labelKey: 'menuMarket', icon: <TrendingUp className="w-4 h-4 text-[#12372A]" /> },
+  { id: 'whatsapp', labelKey: 'menuWhatsapp', icon: <MessageSquare className="w-4 h-4 text-[#12372A]" /> },
 ];
 
-export const MoreScreen: React.FC<MoreScreenProps> = ({ profile, onNavigate }) => {
+export const MoreScreen: React.FC<MoreScreenProps> = ({
+  profile,
+  language,
+  onNavigate,
+}) => {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Más</h1>
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          {t(language, 'moreTitle')}
+        </h1>
         <p className="text-xs text-gray-500 mt-0.5">
-          Accesos adicionales de tu espacio MYPE · {profile.companyName || 'Productor'}
+          {t(language, 'moreSub')} · {profile.companyName || 'Productor'}
         </p>
       </div>
 
@@ -45,21 +54,12 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({ profile, onNavigate }) =
           >
             <span className="flex items-center gap-3 text-sm font-semibold text-gray-900">
               {item.icon}
-              {item.label}
+              {t(language, item.labelKey)}
             </span>
             <ArrowRight className="w-4 h-4 text-gray-400" />
           </button>
         ))}
       </div>
-
-      <button
-        type="button"
-        onClick={() => onNavigate('register')}
-        className="w-full py-3 px-4 rounded-2xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 flex items-center justify-center gap-2 hover:bg-gray-50 cursor-pointer"
-      >
-        <UserCog className="w-4 h-4" />
-        Editar perfil de mi empresa, cultivo o suelo
-      </button>
     </div>
   );
 };

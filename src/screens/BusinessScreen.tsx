@@ -1,13 +1,17 @@
 import React, { useState } from 'react';
+import { t } from '../i18n/translations';
+import type { Language } from '../types';
 import type { FinanceData } from '../utils/storage';
 
 interface BusinessScreenProps {
   finance: FinanceData;
+  language: Language;
   onUpdateFinance: (data: FinanceData) => void;
 }
 
 export const BusinessScreen: React.FC<BusinessScreenProps> = ({
   finance,
+  language,
   onUpdateFinance,
 }) => {
   const [editing, setEditing] = useState(false);
@@ -20,72 +24,77 @@ export const BusinessScreen: React.FC<BusinessScreenProps> = ({
       <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            Gestión empresarial
+            {t(language, 'bizTitle')}
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Resumen mensual editable para tu MYPE
-          </p>
+          <p className="text-xs text-gray-500 mt-0.5">{t(language, 'bizSub')}</p>
         </div>
         <button
           type="button"
           onClick={() => setEditing((e) => !e)}
           className="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-[11px] font-semibold text-gray-700 cursor-pointer"
         >
-          {editing ? 'Listo' : 'Editar montos'}
+          {editing ? t(language, 'doneEditing') : t(language, 'editAmounts')}
         </button>
       </div>
 
       <div className="space-y-2.5">
         <SummaryCard
-          label="Ingresos"
+          label={t(language, 'income')}
           value={`S/ ${finance.salesIncome.toLocaleString('es-PE')}`}
-          sub="Ventas del mes"
+          sub={t(language, 'incomeSub')}
         />
         <SummaryCard
-          label="Costos y gastos"
+          label={t(language, 'costs')}
           value={`S/ ${totalCosts.toLocaleString('es-PE')}`}
-          sub="Producción + operación"
+          sub={t(language, 'costsSub')}
         />
         <SummaryCard
-          label="Resultado"
+          label={t(language, 'result')}
           value={`S/ ${netResult.toLocaleString('es-PE')}`}
-          sub="Ingresos menos costos"
+          sub={t(language, 'resultSub')}
           highlight={netResult >= 0}
         />
       </div>
 
       <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-2.5">
-        <h2 className="text-sm font-bold text-gray-900">Pérdidas y ganancias</h2>
+        <h2 className="text-sm font-bold text-gray-900">{t(language, 'pnl')}</h2>
 
         {editing ? (
           <div className="space-y-2.5 text-xs">
             <EditAmountRow
-              label="Ingresos por ventas (S/)"
+              label={`${t(language, 'salesIncome')} (S/)`}
               value={finance.salesIncome}
               onChange={(v) => onUpdateFinance({ ...finance, salesIncome: v })}
             />
             <EditAmountRow
-              label="Costos de producción (S/)"
+              label={`${t(language, 'prodCosts')} (S/)`}
               value={finance.productionCosts}
               onChange={(v) => onUpdateFinance({ ...finance, productionCosts: v })}
             />
             <EditAmountRow
-              label="Incluye insumos (S/)"
+              label={`${t(language, 'includesInputs')} (S/)`}
               value={finance.inputsCosts}
               onChange={(v) => onUpdateFinance({ ...finance, inputsCosts: v })}
             />
             <EditAmountRow
-              label="Gastos operativos (S/)"
+              label={`${t(language, 'opExpenses')} (S/)`}
               value={finance.operatingExpenses}
               onChange={(v) => onUpdateFinance({ ...finance, operatingExpenses: v })}
             />
           </div>
         ) : (
           <div className="divide-y divide-gray-100 text-xs">
-            <AmountRow label="Ingresos por ventas" amount={finance.salesIncome} />
-            <AmountRow label="Costos de producción" amount={finance.productionCosts} />
-            <AmountRow label="Incluye insumos" amount={finance.inputsCosts} muted />
-            <AmountRow label="Gastos operativos" amount={finance.operatingExpenses} />
+            <AmountRow label={t(language, 'salesIncome')} amount={finance.salesIncome} />
+            <AmountRow label={t(language, 'prodCosts')} amount={finance.productionCosts} />
+            <AmountRow
+              label={t(language, 'includesInputs')}
+              amount={finance.inputsCosts}
+              muted
+            />
+            <AmountRow
+              label={t(language, 'opExpenses')}
+              amount={finance.operatingExpenses}
+            />
           </div>
         )}
       </div>

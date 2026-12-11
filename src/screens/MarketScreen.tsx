@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import type { MypeProfile } from '../types';
+import { t } from '../i18n/translations';
+import type { Language, MypeProfile } from '../types';
 
 interface MarketScreenProps {
   profile: MypeProfile;
+  language: Language;
 }
 
 const MARKET_REFERENCES: Record<string, { grade: string; price: string }[]> = {
@@ -23,7 +25,7 @@ const MARKET_REFERENCES: Record<string, { grade: string; price: string }[]> = {
   ],
 };
 
-export const MarketScreen: React.FC<MarketScreenProps> = ({ profile }) => {
+export const MarketScreen: React.FC<MarketScreenProps> = ({ profile, language }) => {
   const defaultProduct =
     Object.keys(MARKET_REFERENCES).find((k) =>
       profile.cropType.toLowerCase().includes(k.toLowerCase())
@@ -39,22 +41,20 @@ export const MarketScreen: React.FC<MarketScreenProps> = ({ profile }) => {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Inteligencia de mercado
+          {t(language, 'mktTitle')}
         </h1>
-        <p className="text-xs text-gray-500 mt-0.5">
-          Precios referenciales locales en Cusco
-        </p>
+        <p className="text-xs text-gray-500 mt-0.5">{t(language, 'mktSub')}</p>
       </div>
 
       <div className="bg-white rounded-2xl p-4 border border-gray-200/80 space-y-3">
         <SelectField
-          label="Producto"
+          label={t(language, 'product')}
           value={product}
           options={Object.keys(MARKET_REFERENCES)}
           onChange={setProduct}
         />
         <SelectField
-          label="Mercado"
+          label={t(language, 'market')}
           value={market}
           options={[
             'Cusco · Mercado mayorista',
@@ -64,7 +64,7 @@ export const MarketScreen: React.FC<MarketScreenProps> = ({ profile }) => {
           onChange={setMarket}
         />
         <SelectField
-          label="Periodo"
+          label={t(language, 'period')}
           value={period}
           options={['Últimos 30 días', 'Últimos 7 días', 'Campaña actual']}
           onChange={setPeriod}
@@ -73,7 +73,9 @@ export const MarketScreen: React.FC<MarketScreenProps> = ({ profile }) => {
 
       <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-2.5">
         <div>
-          <h2 className="text-sm font-bold text-gray-900">Referencia disponible</h2>
+          <h2 className="text-sm font-bold text-gray-900">
+            {t(language, 'availableRef')}
+          </h2>
           <p className="text-[11px] text-gray-500">
             {market} · {period}
           </p>
@@ -90,10 +92,12 @@ export const MarketScreen: React.FC<MarketScreenProps> = ({ profile }) => {
       </div>
 
       <div className="bg-white rounded-2xl p-4 border border-gray-200/80 space-y-1.5 text-xs">
-        <h3 className="font-bold text-gray-900">Cobertura de los datos</h3>
+        <h3 className="font-bold text-gray-900">{t(language, 'dataCoverage')}</h3>
         <div className="flex justify-between text-gray-600 pt-1">
-          <span>Actualización</span>
-          <span className="font-semibold text-gray-900">Referencia semanal Cusco</span>
+          <span>{t(language, 'dataUpdate')}</span>
+          <span className="font-semibold text-gray-900">
+            {t(language, 'weeklyCuscoRef')}
+          </span>
         </div>
       </div>
     </div>

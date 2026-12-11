@@ -1,11 +1,13 @@
 import React from 'react';
 import { CheckCircle2, Circle } from 'lucide-react';
-import type { AiAnalysis, MypeProfile } from '../types';
+import { t } from '../i18n/translations';
+import type { AiAnalysis, Language, MypeProfile } from '../types';
 
 interface TrainingScreenProps {
   profile: MypeProfile;
   analysis: AiAnalysis;
   completedMap: Record<string, boolean>;
+  language: Language;
   onToggleCompleted: (id: string) => void;
 }
 
@@ -13,16 +15,20 @@ export const TrainingScreen: React.FC<TrainingScreenProps> = ({
   profile,
   analysis,
   completedMap,
+  language,
   onToggleCompleted,
 }) => {
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Capacitaciones
+          {t(language, 'trainTitle')}
         </h1>
         <p className="text-xs text-gray-500 mt-0.5">
-          Recomendadas para {profile.cropType || 'tu cultivo'} y suelo {profile.soilType}
+          {t(language, 'trainSub', {
+            crop: profile.cropType || 'cultivo',
+            soil: profile.soilType,
+          })}
         </p>
       </div>
 
@@ -51,7 +57,7 @@ export const TrainingScreen: React.FC<TrainingScreenProps> = ({
                   ) : (
                     <Circle className="w-3 h-3" />
                   )}
-                  {done ? 'Completado' : 'Pendiente'}
+                  {done ? t(language, 'completed') : t(language, 'pending')}
                 </span>
               </div>
 

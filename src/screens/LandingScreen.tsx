@@ -1,10 +1,12 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { AiAnalysis, MypeProfile, ScreenId } from '../types';
+import { t, translateDayShort, translateRiskLevel } from '../i18n/translations';
+import type { AiAnalysis, Language, MypeProfile, ScreenId } from '../types';
 
 interface LandingScreenProps {
   profile: MypeProfile;
   analysis: AiAnalysis;
+  language: Language;
   onNavigate: (screen: ScreenId) => void;
 }
 
@@ -13,6 +15,7 @@ const WEEK_DAYS = ['Vie', 'Sáb', 'Dom', 'Lun', 'Mar', 'Mié', 'Jue'];
 export const LandingScreen: React.FC<LandingScreenProps> = ({
   profile,
   analysis,
+  language,
   onNavigate,
 }) => {
   const scheduleLower = (profile.waterSchedule || 'domingo').toLowerCase();
@@ -22,16 +25,15 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
       {/* Hero Card */}
       <div className="bg-[#12372A] text-white rounded-3xl p-5 space-y-4 shadow-sm">
         <p className="text-[10px] font-semibold tracking-widest uppercase text-emerald-200/90">
-          RESILIENCIA CLIMÁTICA PARA MYPE · CUSCO
+          {t(language, 'landingTag')}
         </p>
 
         <div className="space-y-2">
           <h1 className="text-[26px] leading-tight font-bold tracking-tight">
-            Anticípate al clima. Protege tu producción.
+            {t(language, 'landingTitle')}
           </h1>
           <p className="text-xs leading-relaxed text-emerald-100/90">
-            Transformamos información climática real en decisiones personalizadas según tu
-            cultivo, tipo de suelo y acceso al agua.
+            {t(language, 'landingSub')}
           </p>
         </div>
 
@@ -40,7 +42,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           onClick={() => onNavigate('register')}
           className="w-full py-3 px-4 rounded-xl bg-[#D9F2E3] text-[#12372A] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#c8ebd6] transition-colors cursor-pointer"
         >
-          Registrar mi empresa
+          {t(language, 'landingCta')}
           <ArrowRight className="w-4 h-4" />
         </button>
 
@@ -60,7 +62,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 
           <div className="bg-red-50 border border-red-100 rounded-xl p-2.5 space-y-1">
             <p className="text-[10px] font-bold tracking-wide text-red-700 uppercase">
-              RIESGO {analysis.heroAlert.riskLevel.toUpperCase()} · {analysis.heroAlert.category}
+              {t(language, 'riskPrefix')} {translateRiskLevel(language, analysis.heroAlert.riskLevel)} · {analysis.heroAlert.category}
             </p>
             <p className="text-sm font-bold text-gray-900 leading-snug">
               {analysis.heroAlert.title}
@@ -68,7 +70,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           </div>
 
           <p className="text-[11px] text-gray-500">
-            {profile.cropType || 'Fresa'} · Suelo {profile.soilType} · {profile.waterSource}
+            {profile.cropType || 'Fresa'} · {t(language, 'soilPrefix')} {profile.soilType} · {profile.waterSource}
           </p>
 
           <div className="grid grid-cols-7 gap-1 pt-1">
@@ -83,7 +85,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                       : 'bg-gray-100 text-gray-600'
                   }`}
                 >
-                  {day}
+                  {translateDayShort(language, day)}
                 </div>
               );
             })}
@@ -94,31 +96,31 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
       {/* Bottom Steps */}
       <div className="space-y-2.5 pt-1">
         <h2 className="text-sm font-bold text-gray-900 px-1">
-          Decide qué hacer antes del próximo turno
+          {t(language, 'landingSectionTitle')}
         </h2>
 
         <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1">
           <span className="text-[11px] font-bold text-[#12372A]">01</span>
-          <h3 className="text-sm font-semibold text-gray-900">Registra tu actividad</h3>
-          <p className="text-xs text-gray-500">
-            Indica qué produces, tu tipo de suelo, dónde estás y cómo accedes al agua.
-          </p>
+          <h3 className="text-sm font-semibold text-gray-900">
+            {t(language, 'landingStep1Title')}
+          </h3>
+          <p className="text-xs text-gray-500">{t(language, 'landingStep1Sub')}</p>
         </div>
 
         <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1">
           <span className="text-[11px] font-bold text-[#12372A]">02</span>
-          <h3 className="text-sm font-semibold text-gray-900">Cruza clima real con IA</h3>
-          <p className="text-xs text-gray-500">
-            Evaluamos el pronóstico de Cusco frente a tus vulnerabilidades y suelo.
-          </p>
+          <h3 className="text-sm font-semibold text-gray-900">
+            {t(language, 'landingStep2Title')}
+          </h3>
+          <p className="text-xs text-gray-500">{t(language, 'landingStep2Sub')}</p>
         </div>
 
         <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1">
           <span className="text-[11px] font-bold text-[#12372A]">03</span>
-          <h3 className="text-sm font-semibold text-gray-900">Ejecuta tu plan de acción</h3>
-          <p className="text-xs text-gray-500">
-            Sigue acciones concretas, simula déficits hídricos y recibe alertas por WhatsApp.
-          </p>
+          <h3 className="text-sm font-semibold text-gray-900">
+            {t(language, 'landingStep3Title')}
+          </h3>
+          <p className="text-xs text-gray-500">{t(language, 'landingStep3Sub')}</p>
         </div>
       </div>
     </div>

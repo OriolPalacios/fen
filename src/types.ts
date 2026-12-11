@@ -1,3 +1,5 @@
+export type Language = 'es' | 'qu';
+
 export type VulnerabilityKey =
   | 'drought'
   | 'frost'
@@ -6,6 +8,8 @@ export type VulnerabilityKey =
   | 'pests'
   | 'costIncrease'
   | 'supplyIssues';
+
+export type CropAreaUnit = 'm²' | 'ha' | 'topos';
 
 export interface MypeProfile {
   // Paso 1: Tu empresa
@@ -22,6 +26,8 @@ export interface MypeProfile {
   cropType: string;
   soilType: string;
   cultivatedArea: string;
+  cultivatedAreaValue: string;
+  cultivatedAreaUnit: CropAreaUnit;
   plantCount: string;
   typicalProduction: string;
   currentProductionRange: string;
@@ -38,6 +44,9 @@ export interface MypeProfile {
 
   // Paso 4: Tus vulnerabilidades
   vulnerabilities: Record<VulnerabilityKey, boolean>;
+
+  // Paso 5: Información adicional (fumigación, insumos, manejo, clientes)
+  additionalNotes: string;
 }
 
 export interface HourlyPoint {
@@ -152,6 +161,7 @@ export type ScreenId =
   | 'risks'
   | 'plan'
   | 'more'
+  | 'profile'
   | 'production'
   | 'simulator'
   | 'business'

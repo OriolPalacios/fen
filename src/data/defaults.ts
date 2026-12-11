@@ -1,4 +1,55 @@
-import type { AiAnalysis, MypeProfile, VulnerabilityKey, WeatherData, WhatsappPrefs } from '../types';
+import type {
+  AiAnalysis,
+  CropAreaUnit,
+  Language,
+  MypeProfile,
+  VulnerabilityKey,
+  WeatherData,
+  WhatsappPrefs,
+} from '../types';
+
+export const AREA_UNITS: { value: CropAreaUnit; label: string; toSqm: number }[] = [
+  { value: 'm²', label: 'm²', toSqm: 1 },
+  { value: 'ha', label: 'ha', toSqm: 10000 },
+  { value: 'topos', label: 'topos', toSqm: 3300 },
+];
+
+export const AREA_PRESETS: { label: string; value: string; unit: CropAreaUnit }[] = [
+  { label: '250 m²', value: '250', unit: 'm²' },
+  { label: '480 m²', value: '480', unit: 'm²' },
+  { label: '1 000 m²', value: '1000', unit: 'm²' },
+  { label: '0.5 ha', value: '0.5', unit: 'ha' },
+  { label: '1 ha', value: '1', unit: 'ha' },
+];
+
+export function formatCultivatedArea(value: string, unit: CropAreaUnit): string {
+  const clean = value.trim();
+  if (!clean) return '';
+  const num = Number(clean.replace(',', '.'));
+  if (!Number.isFinite(num) || num <= 0) {
+    return `${clean} ${unit}`;
+  }
+  if (unit === 'm²') {
+    return `${num.toLocaleString('es-PE')} m²`;
+  }
+  const sqm = Math.round(num * (unit === 'ha' ? 10000 : 3300));
+  return `${clean} ${unit} (${sqm.toLocaleString('es-PE')} m²)`;
+}
+
+export function parseAreaToSquareMeters(profile: MypeProfile): number {
+  const rawVal = (profile.cultivatedAreaValue || profile.cultivatedArea || '').replace(',', '.');
+  const match = rawVal.match(/[\d.]+/);
+  const num = match ? Number(match[0]) : 480;
+  if (!Number.isFinite(num) || num <= 0) return 480;
+
+  if (profile.cultivatedAreaUnit === 'ha' || profile.cultivatedArea.toLowerCase().includes('ha')) {
+    return Math.round(num * 10000);
+  }
+  if (profile.cultivatedAreaUnit === 'topos' || profile.cultivatedArea.toLowerCase().includes('topo')) {
+    return Math.round(num * 3300);
+  }
+  return Math.round(num);
+}
 
 export const CUSCO_PROVINCES = [
   'Cusco',
@@ -48,6 +99,8 @@ export const DEFAULT_PROFILE: MypeProfile = {
   cropType: 'Fresa',
   soilType: 'Franco arenoso',
   cultivatedArea: '480 m²',
+  cultivatedAreaValue: '480',
+  cultivatedAreaUnit: 'm²',
   plantCount: 'Aprox. 4 000',
   typicalProduction: 'Aprox. 100 kg por semana',
   currentProductionRange: '60-80 kg',
@@ -70,6 +123,9 @@ export const DEFAULT_PROFILE: MypeProfile = {
     costIncrease: false,
     supplyIssues: true,
   },
+
+  additionalNotes:
+    'Manejo orgánico en fitotoldos. Se aplica preventivo natural (extracto de neem / jabón potásico) cada semana contra ácaros. Cosecha y entrega a clientes en Cusco martes y viernes.',
 };
 
 export const EMPTY_PROFILE: MypeProfile = {
@@ -85,6 +141,8 @@ export const EMPTY_PROFILE: MypeProfile = {
   cropType: '',
   soilType: 'Franco arenoso',
   cultivatedArea: '',
+  cultivatedAreaValue: '',
+  cultivatedAreaUnit: 'm²',
   plantCount: '',
   typicalProduction: '',
   currentProductionRange: '',
@@ -107,6 +165,8 @@ export const EMPTY_PROFILE: MypeProfile = {
     costIncrease: false,
     supplyIssues: false,
   },
+
+  additionalNotes: '',
 };
 
 export const DEFAULT_WHATSAPP_PREFS: WhatsappPrefs = {
@@ -153,24 +213,32 @@ export function getProfileSignature(profile: MypeProfile): string {
     companyName: profile.companyName,
     province: profile.province,
     district: profile.district,
+    activityType: profile.activityType,
     cropType: profile.cropType,
     soilType: profile.soilType,
+    cultivatedArea: profile.cultivatedArea,
+    typicalProduction: profile.typicalProduction,
     infrastructure: profile.infrastructure,
     waterSource: profile.waterSource,
     irrigationSystem: profile.irrigationSystem,
+    waterAvailability: profile.waterAvailability,
     waterSchedule: profile.waterSchedule,
     storage: profile.storage,
+    sensors: profile.sensors,
     vulnerabilities: profile.vulnerabilities,
+    additionalNotes: profile.additionalNotes,
   });
 }
 
 export function generateLocalFallbackAnalysis(
   profile: MypeProfile,
-  weather: WeatherData
+  weather: WeatherData,
+  language: Language = 'es'
 ): AiAnalysis {
   const company = profile.companyName || 'Tu MYPE';
   const crop = profile.cropType || 'cultivo principal';
   const soil = profile.soilType || 'suelo declarado';
+  const area = profile.cultivatedArea || 'superficie declarada';
   const infra = profile.infrastructure || 'parcela';
   const schedule = profile.waterSchedule || 'próximo turno';
   const hasNoStorage = profile.storage.toLowerCase().includes('sin reservorio');
@@ -191,6 +259,164 @@ export function generateLocalFallbackAnalysis(
         ? `Tu suelo ${soil} retiene humedad, pero exige controlar el exceso para evitar pudrición radicular.`
         : `Con suelo ${soil}, conviene ajustar la lámina de riego según la humedad a 10 cm de profundidad.`;
 
+  if (language === 'qu') {
+    return {
+      generatedAt: new Date().toISOString(),
+      source: 'local',
+      heroAlert: {
+        riskLevel: isDry && hasNoStorage ? 'Alto' : 'Moderado',
+        category: 'YAKU PISIYAY',
+        title: `Qarpay p’unchawniykita qhaway (${schedule})`,
+        description: `72 pachapi ${totalRainNext3.toFixed(1)} mm paralla kanqa, ruphaypas ${maxTemp7}°C kama chayanqa ${crop} (${area}) chakraykipaq. ${soil} allpapi yakuta allinta tupuy.`,
+        nextTurnLabel: schedule,
+      },
+      risks: [
+        {
+          id: 'water-stress',
+          title: 'Yaku pisiyay',
+          level: isDry && hasNoStorage ? 'Alto' : 'Moderado',
+          summary: `Pisi para (${totalRainNext3.toFixed(1)} mm 3 p’unchawpi), qarpay ${schedule.toLowerCase()} hinaspa ${profile.storage.toLowerCase()}.`,
+          recommendedAction: `${crop} chakraykipaq yaku hamunanta takyachiy, manaraq qarpachkaspa ${soil} allpapi 10 cm ukhuta qhaway.`,
+          variables: `72 pachapi ${totalRainNext3.toFixed(1)} mm para, ${soil} allpa, ${profile.irrigationSystem || 'goteo'} qarpay.`,
+          impact: `Yaku chinkaptinqa ${crop} puquyqa pisiyanmanmi.`,
+          uncertainty: 'Yaku hayk’a chayamunanta llaqta huñunakuypi tapurikuna.',
+        },
+        {
+          id: 'high-temp',
+          title: 'Sinchi ruphay',
+          level: isHot || profile.vulnerabilities.highTemp ? 'Moderado' : 'Bajo',
+          summary: `Hawa ruphay ${maxTemp7}°C kama chayanqa ${weather.locationLabel} llaqtapi; ${infra} ukhupiqa aswan q’uñim.`,
+          recommendedAction: `10:00 pachamanta 15:00 pachakama ${infra} punkukunata kichay wayrananpaq.`,
+          variables: `Hawa ruphay ${maxTemp7}°C, chiri-yaku ${weather.current.humidity}%.`,
+          impact: `${soil} allpamanta yaku usqhaylla ch’akin, ${crop} t’ikapas sayk’unman.`,
+          uncertainty: 'Ukhu ruphayta tupunapaq termómetro munakun.',
+        },
+        {
+          id: 'frost',
+          title: 'Qasa',
+          level: minTemp7 <= 3 ? 'Alto' : isFrostRisk ? 'Moderado' : 'Bajo',
+          summary: `Tutapi ${minTemp7}°C kama chiri chayamunqa kay simanapi.`,
+          recommendedAction: `17:00 pachamanta ${infra} allinta wisq’ay, ${soil} allpatapas ch’ullallata waqaychay.`,
+          variables: `Tuta chiri ${minTemp7}°C, ñawpaq qasa willakuy ima.`,
+          impact: `2°C urayman urmaykuptinqa ${crop} t’ikakuna qasakunman.`,
+          uncertainty: 'Chakrayki wayran tutapi maykama chayan.',
+        },
+        {
+          id: 'hail',
+          title: 'Chikchi',
+          level: profile.vulnerabilities.hail ? 'Moderado' : 'Información insuficiente',
+          summary: `Kunan para ${weather.current.precipitation} mm; manaraq chikchi willakuy kanchu.`,
+          recommendedAction: `Phuyuyaptinqa ${infra} qatankunata allinta qhaway.`,
+          variables: `Phuyu (${weather.current.conditionLabel}) willakuyniyki ima.`,
+          impact: `Chikchiqa ${crop} raphikunata, qatankunatapas waqllichinman.`,
+          uncertainty: 'Chikchiqa qunqayllamanta chayamun.',
+        },
+        {
+          id: 'pests',
+          title: 'Khuru-kuru unquykuna',
+          level: profile.vulnerabilities.pests ? 'Moderado' : 'Bajo',
+          summary: `Chiri-yaku ${weather.current.humidity}% ruphaypas ${maxTemp7}°C ácaros khurukunata mirachin.`,
+          recommendedAction: `Simanapi iskay kutita ${crop} raphikuna ukhunta qhaway.`,
+          variables: `Khuru willakuy, ${weather.current.humidity}% chiri-yaku, ${maxTemp7}°C ruphay.`,
+          impact: `Puquy llasayninpas allin kayninpas urmaykunman.`,
+          uncertainty: 'Chakrapi hayk’a khuru kasqanta yupana.',
+        },
+        {
+          id: 'interruption',
+          title: 'Llamk’ay tatichiy',
+          level: hasNoStorage ? 'Moderado' : 'Bajo',
+          summary: `${profile.waterSource || 'Ayñi yaku'} (${schedule}) nisqapi sayachkan.`,
+          recommendedAction: `Yaku huñunakuyniykiwan rimanakuy wak yaku kananpaq.`,
+          variables: `Yaku pukyuyki, waqaychana (${profile.storage}).`,
+          impact: `Qarpaypas, pallaypas qhipanman.`,
+          uncertainty: 'Yaku red imayna purisqan.',
+        },
+      ],
+      actions: [
+        {
+          id: 'act-1',
+          priority: 'Alta',
+          title: `Qarpay p’unchawta takyachiy (${soil} allpapi)`,
+          description: `${schedule} qarpayta takyachiy hinaspa pisi-pisimanta qarpay ${soil} allpa yakuta allinta ch’unqananpaq.`,
+          whyPriority: `72 pachapi ${totalRainNext3.toFixed(1)} mm paralla kaptin, ${crop} (${area}) chakraykiqa qarpay p’unchawllapi sayachkan.`,
+          when: `Manaraq ${schedule}`,
+          resources: 'Yaku huñunakuywan rimanakuy, goterokuna qhaway',
+          cost: 'S/ 0',
+          feasibility: 'Ancha atikun',
+          technicalSource: 'FAO · GORE Cusco (qarpay kamachiy)',
+        },
+        {
+          id: 'act-2',
+          priority: 'Alta',
+          title: `${infra} wayrachiy hinaspa q’uñi waqaychay`,
+          description: `10:00 - 15:00 pachakama punkukunata kichay, 16:30 pachapitaq wisq’ay tuta qasamanta (${minTemp7}°C) hark’anapaq. ${crop} sikinman ch’aki ichhuta (mulch) churay.`,
+          whyPriority: `P’unchaw ruphay (${maxTemp7}°C) tuta chiripas (${minTemp7}°C) ${crop} t’ikakunata sayk’uchin; ichhuqa ${soil} allpapi chiri-yakuta waqaychan.`,
+          when: 'Sapa p’unchaw · tutamanta, chisi ima',
+          resources: 'Chakra llamk’aqkuna, ch’aki ichhu',
+          cost: 'S/ 0 - pisi chanin',
+          feasibility: 'Ancha atikun',
+          technicalSource: 'INIA · SENAMHI · FAO',
+        },
+        {
+          id: 'act-3',
+          priority: 'Media',
+          title: profile.additionalNotes
+            ? `Hampiyta pachawan tupachiy (${crop})`
+            : `Khurukunata, allpa chiri-yakuta qhaway`,
+          description: profile.additionalNotes
+            ? `Willasqaykimanhina ("${profile.additionalNotes.slice(0, 90)}..."), 06:00-08:30 pachapi hampiy wayra pisi kaptin (${weather.current.windSpeed} km/h), etiqueta oficial nisqamanhina (mana musuq dosis ruwaspa).`
+            : `${infra} ukhupi 5 chiqankunapi allpata llamiy hinaspa ${crop} raphikunata qhaway khuru-kurukunamanta.`,
+          whyPriority: `Pisi wayrapi mana parapi hampiyqa ruruykita waqaychan ${area} chakraykipi, etiqueta oficial nisqata qatispa.`,
+          when: 'Killachaw, illapachaw · 06:00 - 08:30 h',
+          resources: 'Mochila pulverizadora, etiqueta oficial',
+          cost: 'Hampiykimanhina',
+          feasibility: 'Ancha atikun',
+          technicalSource: 'SENASA · MIDAGRI',
+        },
+      ],
+      whatsappPreview: `Allillanchu, ${company}. Qusqu pacha: max ${maxTemp7}°C, min ${minTemp7}°C, wayra ${weather.current.windSpeed} km/h, para ${totalRainNext3.toFixed(1)} mm. ${crop} (${area}, ${soil}) chakraykipaq qarpayta (${schedule}) takyachiy hinaspa tutamanta hampiy.`,
+      simulatorAdvice: {
+        base: `100% yaku kaptinqa, tutamanta (06:00-08:00 h) pisi-pisimanta qarpay ${soil} allpa ama usuchinanpaq.`,
+        minus20: `20% yaku pisiyaptinqa, ${crop} sikinman ichhuwan qatay hinaspa t’ikaq chiqankunallata qarpay.`,
+        minus40: `40% yaku pisiyaptinqa, wak chiqankunapi qarpayta sayachiy hinaspa reservorio yakuta maskay.`,
+      },
+      trainingHighlights: [
+        {
+          id: 'tr-1',
+          title: `${soil} allpapi allin goteo qarpay`,
+          format: 'Yachachikuy · 10 min',
+          duration: '10 min',
+          reason: `${crop} puquypaq, ${schedule.toLowerCase()} qarpaypaq`,
+          priorityLabel: 'Qampaq ñawpaq',
+        },
+        {
+          id: 'tr-2',
+          title: 'Allpapi chiri-yaku waqaychay (mulch)',
+          format: 'Qillqa · 8 min',
+          duration: '8 min',
+          reason: `${infra} ukhupi ama ch’akinanpaq`,
+          priorityLabel: 'Allpapas munanmi',
+        },
+        {
+          id: 'tr-3',
+          title: `${crop} raphipi ácaros khuru hark’ay`,
+          format: 'Video · 6 min',
+          duration: '6 min',
+          reason: 'Chakraykipi qhawarinapaq',
+          priorityLabel: 'Puquy qhali kay',
+        },
+        {
+          id: 'tr-4',
+          title: 'Fitotoldopi qasamanta hark’akuy',
+          format: 'Qillqa · 12 min',
+          duration: '12 min',
+          reason: `Tuta chiri ${minTemp7}°C kama`,
+          priorityLabel: 'Qallariy yachay',
+        },
+      ],
+    };
+  }
+
   return {
     generatedAt: new Date().toISOString(),
     source: 'local',
@@ -198,7 +424,7 @@ export function generateLocalFallbackAnalysis(
       riskLevel: isDry && hasNoStorage ? 'Alto' : 'Moderado',
       category: 'ESTRÉS HÍDRICO',
       title: `Confirma tu turno de agua (${schedule})`,
-      description: `Se proyectan ${totalRainNext3.toFixed(1)} mm de lluvia en 72 h y máximas de ${maxTemp7}°C para ${crop} en ${infra}. ${soilDrainageNote}`,
+      description: `Se proyectan ${totalRainNext3.toFixed(1)} mm de lluvia en 72 h y máximas de ${maxTemp7}°C para ${crop} (${area}) en ${infra}. ${soilDrainageNote}`,
       nextTurnLabel: schedule,
     },
     risks: [
@@ -268,52 +494,50 @@ export function generateLocalFallbackAnalysis(
         id: 'act-1',
         priority: 'Alta',
         title: `Asegurar turno de agua y pulso corto en suelo ${soil}`,
-        description: `Confirma el horario exacto de ${schedule} con tu asociación y divide el riego por ${profile.irrigationSystem || 'goteo'} en pulsos cortos para evitar percolación en suelo ${soil}.`,
-        whyPriority: `Con ${totalRainNext3.toFixed(1)} mm de lluvia en 72 h y ${profile.storage.toLowerCase()}, tu ${crop} depende 100% de aprovechar el turno sin pérdidas por drenaje en suelo ${soil}.`,
+        description: `Primero confirma el horario y caudal de ${schedule} con tu asociación. Solo si hay agua disponible, divide el riego por ${profile.irrigationSystem || 'goteo'} en pulsos cortos para evitar percolación en suelo ${soil}.`,
+        whyPriority: `Con ${totalRainNext3.toFixed(1)} mm de lluvia en 72 h y ${profile.storage.toLowerCase()}, tu ${crop} (${area}) requiere asegurar el turno antes de programar riego y evitar pérdidas por drenaje en suelo ${soil}.`,
         when: `Antes del ${schedule}`,
         resources: `Contacto de ${profile.waterSource || 'asociación'} y revisión de goteros`,
         cost: 'S/ 0 (gestión operativa)',
         feasibility: 'Alta · ejecutable de inmediato',
-        technicalSource: 'Manejo hídrico para suelos y goteo',
+        technicalSource: 'FAO · GORE Cusco',
       },
       {
         id: 'act-2',
         priority: 'Alta',
-        title: `Ventilación y control térmico en ${infra}`,
-        description: `Abre ventilación lateral entre 10:00 y 15:00 h cuando el exterior supere ${Math.max(18, maxTemp7 - 2)}°C y cierra a las 16:30 h para conservar calor nocturno ante mínimas de ${minTemp7}°C.`,
-        whyPriority: `El contraste térmico (${minTemp7}°C a ${maxTemp7}°C) estresa la floración de ${crop} y acelera la evaporación en suelo ${soil}.`,
+        title: `Ventilación en ${infra} y acolchado (mulch) en suelo ${soil}`,
+        description: `Abre ventilación lateral entre 10:00 y 15:00 h si supera ${Math.max(18, maxTemp7 - 2)}°C, cierra a las 16:30 h ante mínimas de ${minTemp7}°C y coloca paja seca o mulch alrededor de ${crop}.`,
+        whyPriority: `Reduce hasta 25-30% la evaporación directa del suelo ${soil} y amortigua el contraste térmico (${minTemp7}°C a ${maxTemp7}°C) en floración de ${crop}.`,
         when: 'Diario · mañana y tarde',
-        resources: 'Personal de parcela',
-        cost: 'S/ 0',
+        resources: 'Personal de parcela y rastrojo seco / mulch',
+        cost: 'S/ 0 - Bajo (S/ 40 aprox.)',
         feasibility: 'Alta · rutina diaria',
-        technicalSource: 'Manejo microclimático en fitotoldos altoandinos',
+        technicalSource: 'INIA · SENAMHI · FAO',
       },
       {
         id: 'act-3',
         priority: 'Media',
-        title: `Acolchado (mulch) o cobertura orgánica sobre camellones`,
-        description: `Coloca paja seca o mulch alrededor de ${crop} para reducir hasta 30% la evaporación directa del suelo ${soil}.`,
-        whyPriority: `En suelo ${soil}, retener la humedad superficial entre turnos semanales protege la zona radicular superficial de ${crop}.`,
-        when: 'Esta semana · post-riego',
-        resources: 'Rastrojo seco o plástico mulch disponible',
-        cost: 'Bajo (S/ 40 - S/ 120 aprox.)',
-        feasibility: 'Viable por sectores prioritarios',
-        technicalSource: 'Conservación de humedad en suelo agrícola',
-      },
-      {
-        id: 'act-4',
-        priority: 'Media',
-        title: `Monitoreo preventivo de ácaros y humedad al tacto`,
-        description: `Verifica humedad a 10 cm en 5 puntos de ${infra} y revisa envés de hojas de ${crop} para detectar ácaros antes de que escalen con el calor.`,
-        whyPriority: `Sin sensor de humedad (${profile.sensors}) y con antecedente de plagas, el monitoreo visual evita pérdidas de hasta 20% en cosecha.`,
-        when: 'Lunes y jueves · 08:00 h',
-        resources: 'Lupa de campo o registro simple en libreta',
-        cost: 'S/ 0',
+        title: profile.additionalNotes
+          ? `Sincronizar manejo y aplicación foliar con clima (${crop})`
+          : `Monitoreo preventivo MIP de ácaros y humedad al tacto`,
+        description: profile.additionalNotes
+          ? `Según tu manejo declarado ("${profile.additionalNotes.slice(0, 110)}${
+              profile.additionalNotes.length > 110 ? '...' : ''
+            }"), aplica entre 06:00 y 08:30 h con viento bajo (${weather.current.windSpeed} km/h) y sin lluvia inmediata, siguiendo estrictamente la etiqueta oficial (sin improvisar dosis).`
+          : `Verifica humedad a 10 cm en 5 puntos de ${infra} y revisa el envés de hojas de ${crop} para detectar ácaros antes de que escalen con el calor.`,
+        whyPriority: profile.additionalNotes
+          ? `Aplicar con viento bajo y sin lluvia evita deriva o lavado, respeta el periodo de carencia antes de cosecha y protege el rendimiento de ${area}.`
+          : `Sin sensor de humedad (${profile.sensors}) y con antecedente de plagas, el monitoreo visual temprano evita pérdidas productivas.`,
+        when: 'Lunes y jueves · 06:00 - 08:30 h',
+        resources: 'Mochila calibrada y etiqueta oficial / lupa de campo',
+        cost: 'Según insumo declarado (S/ 0 monitoreo)',
         feasibility: 'Alta',
-        technicalSource: 'MIP preventivo en berries y hortalizas',
+        technicalSource: 'SENASA · MIDAGRI',
       },
     ],
-    whatsappPreview: `Hola, ${company}. Clima Cusco: máx ${maxTemp7}°C, mín ${minTemp7}°C y ${totalRainNext3.toFixed(1)} mm de lluvia en 72 h. Para tu ${crop} en suelo ${soil}, confirma tu turno (${schedule}), riega en pulsos cortos y ventila ${infra} al mediodía.`,
+    whatsappPreview: `Hola, ${company}. Clima Cusco: máx ${maxTemp7}°C, mín ${minTemp7}°C, viento ${weather.current.windSpeed} km/h y ${totalRainNext3.toFixed(1)} mm en 72 h. Para tu ${crop} (${area}, suelo ${soil}), confirma tu turno (${schedule})${
+      profile.additionalNotes ? ' y aplica tu manejo temprano sin viento fuerte' : ''
+    }.`,
     simulatorAdvice: {
       base: `Con el 100% de tu volumen base, prioriza riegos tempranos (06:00-08:00 h) en pulsos cortos para que el suelo ${soil} absorba sin escorrentía.`,
       minus20: `Ante -20% de agua, aplica acolchado (mulch) en ${crop} y concentra el goteo solo en camas en floración/fructificación.`,

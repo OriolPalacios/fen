@@ -9,6 +9,7 @@ import { MarketScreen } from './screens/MarketScreen';
 import { MoreScreen } from './screens/MoreScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { ProductionScreen } from './screens/ProductionScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
 import { RegisterScreen } from './screens/RegisterScreen';
 import { RisksScreen } from './screens/RisksScreen';
 import { SimulatorScreen } from './screens/SimulatorScreen';
@@ -19,6 +20,7 @@ import { fetchCuscoWeather } from './services/weather';
 import type {
   ActionStatus,
   AiAnalysis,
+  Language,
   MypeProfile,
   ScreenId,
   WeatherData,
@@ -30,6 +32,7 @@ import {
   loadCachedAnalysis,
   loadCompletedTrainings,
   loadFinance,
+  loadLanguage,
   loadProfile,
   loadRegistered,
   loadWhatsappPrefs,
@@ -37,6 +40,7 @@ import {
   saveCachedAnalysis,
   saveCompletedTrainings,
   saveFinance,
+  saveLanguage,
   saveProfile,
   saveRegistered,
   saveWhatsappPrefs,
@@ -44,6 +48,7 @@ import {
 } from './utils/storage';
 
 export function App() {
+  const [language, setLanguage] = useState<Language>(() => loadLanguage());
   const [profile, setProfile] = useState<MypeProfile>(() => loadProfile());
   const [screen, setScreen] = useState<ScreenId>(() =>
     loadRegistered() ? 'home' : 'landing'
@@ -51,7 +56,8 @@ export function App() {
   const [weather, setWeather] = useState<WeatherData>(FALLBACK_WEATHER);
   const [analysis, setAnalysis] = useState<AiAnalysis>(() => {
     const p = loadProfile();
-    return loadCachedAnalysis(p) ?? generateLocalFallbackAnalysis(p, FALLBACK_WEATHER);
+    const lang = loadLanguage();
+    return loadCachedAnalysis(p, lang) ?? generateLocalFallbackAnalysis(p, FALLBACK_WEATHER, lang);
   });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiWarning, setAiWarning] = useState<string | undefined>(undefined);
@@ -68,7 +74,7 @@ export function App() {
   const [finance, setFinance] = useState<FinanceData>(() => loadFinance());
 
   const runWeatherAndAi = useCallback(
-    async (targetProfile: MypeProfile, forceAi: boolean) => {
+    async (targetProfile: MypeProfile, forceAi: boolean, targetLang: Language) => {
       setIsAnalyzing(true);
       setAiWarning(undefined);
 
@@ -76,7 +82,7 @@ export function App() {
       setWeather(liveWeather);
 
       if (!forceAi) {
-        const cached = loadCachedAnalysis(targetProfile);
+        const cached = loadCachedAnalysis(targetProfile, targetLang);
         if (cached) {
           setAnalysis(cached);
           setIsAnalyzing(false);
@@ -84,11 +90,15 @@ export function App() {
         }
       }
 
-      const result = await generatePersonalizedAnalysis(targetProfile, liveWeather);
+      const result = await generatePersonalizedAnalysis(
+        targetProfile,
+        liveWeather,
+        targetLang
+      );
       setAnalysis(result.analysis);
       setAiWarning(result.warning);
       if (result.analysis.source === 'gemini') {
-        saveCachedAnalysis(targetProfile, result.analysis);
+        saveCachedAnalysis(targetProfile, result.analysis, targetLang);
       }
       setIsAnalyzing(false);
     },
@@ -96,10 +106,22 @@ export function App() {
   );
 
   useEffect(() => {
-    void runWeatherAndAi(profile, false);
+    void runWeatherAndAi(profile, false, language);
     // Run once on mount with initial profile; subsequent updates are triggered explicitly
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleLanguageChange = (nextLang: Language) => {
+    setLanguage(nextLang);
+    saveLanguage(nextLang);
+    const cached = loadCachedAnalysis(profile, nextLang);
+    if (cached) {
+      setAnalysis(cached);
+    } else {
+      setAnalysis(generateLocalFallbackAnalysis(profile, weather, nextLang));
+      void runWeatherAndAi(profile, false, nextLang);
+    }
+  };
 
   const handleCompleteRegister = (newProfile: MypeProfile) => {
     setProfile(newProfile);
@@ -107,7 +129,7 @@ export function App() {
     saveRegistered(true);
     clearCachedAnalysis();
     setScreen('home');
-    void runWeatherAndAi(newProfile, true);
+    void runWeatherAndAi(newProfile, true, language);
   };
 
   const handleActionStatusChange = (actionId: string, status: ActionStatus) => {
@@ -138,13 +160,24 @@ export function App() {
       onNavigate={setScreen}
       aiSource={analysis.source}
       isAnalyzing={isAnalyzing}
-      onRefreshAi={() => void runWeatherAndAi(profile, true)}
+      onRefreshAi={() => void runWeatherAndAi(profile, true, language)}
+      language={language}
+      onLanguageChange={handleLanguageChange}
     >
       {screen === 'landing' && (
-        <LandingScreen profile={profile} analysis={analysis} onNavigate={setScreen} />
+        <LandingScreen
+          profile={profile}
+          analysis={analysis}
+          language={language}
+          onNavigate={setScreen}
+        />
       )}
       {screen === 'register' && (
-        <RegisterScreen initialProfile={profile} onComplete={handleCompleteRegister} />
+        <RegisterScreen
+          initialProfile={profile}
+          language={language}
+          onComplete={handleCompleteRegister}
+        />
       )}
       {screen === 'home' && (
         <HomeScreen
@@ -153,6 +186,7 @@ export function App() {
           analysis={analysis}
           actionStatuses={actionStatuses}
           aiWarning={aiWarning}
+          language={language}
           onNavigate={setScreen}
         />
       )}
@@ -161,11 +195,17 @@ export function App() {
           profile={profile}
           weather={weather}
           analysis={analysis}
+          language={language}
           onNavigate={setScreen}
         />
       )}
       {screen === 'risks' && (
-        <RisksScreen profile={profile} analysis={analysis} onNavigate={setScreen} />
+        <RisksScreen
+          profile={profile}
+          analysis={analysis}
+          language={language}
+          onNavigate={setScreen}
+        />
       )}
       {screen === 'plan' && (
         <PlanScreen
@@ -173,32 +213,46 @@ export function App() {
           analysis={analysis}
           actionStatuses={actionStatuses}
           isAnalyzing={isAnalyzing}
+          language={language}
           onStatusChange={handleActionStatusChange}
-          onRegenerate={() => void runWeatherAndAi(profile, true)}
+          onRegenerate={() => void runWeatherAndAi(profile, true, language)}
         />
       )}
-      {screen === 'more' && <MoreScreen profile={profile} onNavigate={setScreen} />}
-      {screen === 'simulator' && (
-        <SimulatorScreen profile={profile} analysis={analysis} />
+      {screen === 'more' && (
+        <MoreScreen profile={profile} language={language} onNavigate={setScreen} />
       )}
-      {screen === 'production' && <ProductionScreen profile={profile} />}
+      {screen === 'profile' && (
+        <ProfileScreen profile={profile} language={language} onNavigate={setScreen} />
+      )}
+      {screen === 'simulator' && (
+        <SimulatorScreen profile={profile} analysis={analysis} language={language} />
+      )}
+      {screen === 'production' && (
+        <ProductionScreen profile={profile} language={language} />
+      )}
       {screen === 'business' && (
-        <BusinessScreen finance={finance} onUpdateFinance={handleUpdateFinance} />
+        <BusinessScreen
+          finance={finance}
+          language={language}
+          onUpdateFinance={handleUpdateFinance}
+        />
       )}
       {screen === 'training' && (
         <TrainingScreen
           profile={profile}
           analysis={analysis}
           completedMap={completedTrainings}
+          language={language}
           onToggleCompleted={handleToggleTraining}
         />
       )}
-      {screen === 'market' && <MarketScreen profile={profile} />}
+      {screen === 'market' && <MarketScreen profile={profile} language={language} />}
       {screen === 'whatsapp' && (
         <WhatsappScreen
           profile={profile}
           analysis={analysis}
           prefs={whatsappPrefs}
+          language={language}
           onUpdatePrefs={handleUpdateWhatsappPrefs}
           onNavigate={setScreen}
         />

@@ -1,8 +1,24 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, CloudSun, Droplets } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  CloudRain,
+  CloudSun,
+  Droplets,
+  Pencil,
+  Sun,
+} from 'lucide-react';
+import {
+  t,
+  translateActionStatus,
+  translateDayShort,
+  translateRiskLevel,
+  translateWeatherCondition,
+} from '../i18n/translations';
 import type {
   ActionStatus,
   AiAnalysis,
+  Language,
   MypeProfile,
   ScreenId,
   WeatherData,
@@ -14,7 +30,18 @@ interface HomeScreenProps {
   analysis: AiAnalysis;
   actionStatuses: Record<string, ActionStatus>;
   aiWarning?: string;
+  language: Language;
   onNavigate: (screen: ScreenId) => void;
+}
+
+function DayWeatherIcon({ code, precip }: { code: number; precip: number }) {
+  if (precip >= 1 || code >= 51) {
+    return <CloudRain className="w-3.5 h-3.5 text-sky-600" />;
+  }
+  if (code <= 1) {
+    return <Sun className="w-3.5 h-3.5 text-amber-500" />;
+  }
+  return <CloudSun className="w-3.5 h-3.5 text-gray-500" />;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -23,35 +50,68 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   analysis,
   actionStatuses,
   aiWarning,
+  language,
   onNavigate,
 }) => {
   const topActions = analysis.actions.slice(0, 2);
+  const completedCount = analysis.actions.filter(
+    (a) => actionStatuses[a.id] === 'Completada'
+  ).length;
+  const totalActions = analysis.actions.length;
 
   return (
     <div className="space-y-4">
-      {/* Greeting */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Hola, {profile.companyName || 'Productor'}
-        </h1>
-        <p className="text-xs text-gray-500 mt-0.5">
-          {profile.cropType || 'Cultivo'} · Suelo {profile.soilType} ·{' '}
-          {profile.infrastructure || 'Parcela'} · {weather.locationLabel}
-        </p>
+      {/* Greeting + Profile Summary Chips */}
+      <div className="space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+              {t(language, 'hello')}, {profile.companyName || 'Productor'}
+            </h1>
+            <p className="text-xs text-gray-500 mt-0.5">{weather.locationLabel}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('register')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 text-[11px] font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer shrink-0"
+          >
+            <Pencil className="w-3 h-3" />
+            {t(language, 'edit')}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-medium text-gray-700">
+            {profile.cropType || 'Cultivo'}
+          </span>
+          {profile.cultivatedArea && (
+            <span className="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-medium text-gray-700">
+              {t(language, 'areaPrefix')}: {profile.cultivatedArea}
+            </span>
+          )}
+          <span className="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-medium text-gray-700">
+            {t(language, 'soilPrefix')} {profile.soilType}
+          </span>
+          {profile.additionalNotes.trim() && (
+            <span className="px-2.5 py-1 rounded-full bg-[#E4F4EA] border border-emerald-200 text-[11px] font-semibold text-[#12372A]">
+              {t(language, 'customHandlingActive')}
+            </span>
+          )}
+        </div>
       </div>
 
       {aiWarning && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-800">
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2.5 text-xs text-amber-800">
           {aiWarning}
         </div>
       )}
 
       {/* Hero Alert Card */}
-      <div className="bg-[#12372A] text-white rounded-3xl p-4 space-y-3 shadow-sm">
+      <div className="bg-[#12372A] text-white rounded-3xl p-4.5 space-y-3.5 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-red-700 text-[11px] font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
-            Riesgo {analysis.heroAlert.riskLevel.toLowerCase()}
+            {t(language, 'riskPrefix')} {translateRiskLevel(language, analysis.heroAlert.riskLevel).toLowerCase()}
           </span>
           <span className="text-[10px] font-semibold tracking-wider text-emerald-200 uppercase">
             {analysis.heroAlert.category}
@@ -65,37 +125,51 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </p>
         </div>
 
-        <div className="space-y-2 pt-1">
+        <div className="grid grid-cols-2 gap-2 pt-1">
           <button
             type="button"
             onClick={() => onNavigate('plan')}
-            className="w-full py-2.5 rounded-xl bg-white text-[#12372A] font-semibold text-xs hover:bg-gray-100 transition-colors cursor-pointer"
+            className="py-2.5 px-3 rounded-xl bg-white text-[#12372A] font-semibold text-xs hover:bg-gray-100 transition-colors cursor-pointer"
           >
-            Abrir mi plan
+            {t(language, 'openMyPlan')}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('risks')}
-            className="w-full py-2.5 rounded-xl bg-white/10 text-white font-semibold text-xs border border-white/20 hover:bg-white/15 transition-colors cursor-pointer"
+            className="py-2.5 px-3 rounded-xl bg-white/10 text-white font-semibold text-xs border border-white/20 hover:bg-white/15 transition-colors cursor-pointer"
           >
-            Ver alerta en semáforo
+            {t(language, 'viewTrafficLight')}
           </button>
         </div>
       </div>
 
       {/* Acciones importantes recomendadas hoy */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-gray-900">
-            Acciones clave para tu {profile.cropType || 'cultivo'}
-          </h3>
+      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-gray-900">
+              {t(language, 'keyActionsTitle')}
+            </h3>
+            <p className="text-[11px] text-gray-500">
+              {t(language, 'completedOfPlan', { done: completedCount, total: totalActions })}
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => onNavigate('plan')}
-            className="text-[11px] font-semibold text-[#12372A] flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-[#12372A] flex items-center gap-1 cursor-pointer shrink-0"
           >
-            Ver todas <ArrowRight className="w-3 h-3" />
+            {t(language, 'viewAll')} <ArrowRight className="w-3.5 h-3.5" />
           </button>
+        </div>
+
+        <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[#12372A] rounded-full transition-all"
+            style={{
+              width: `${totalActions > 0 ? Math.round((completedCount / totalActions) * 100) : 0}%`,
+            }}
+          />
         </div>
 
         <div className="space-y-2">
@@ -105,15 +179,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div
                 key={act.id}
                 onClick={() => onNavigate('plan')}
-                className="p-3 rounded-xl bg-[#F6F8F7] border border-gray-200/60 space-y-1 cursor-pointer hover:bg-[#E4F4EA]/50 transition-colors"
+                className="p-3 rounded-2xl bg-[#F6F8F7] border border-gray-200/60 space-y-1 cursor-pointer hover:bg-[#E4F4EA]/50 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-gray-900 leading-snug">
                     {act.title}
                   </span>
-                  <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700">
+                  <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-700">
                     <CheckCircle2 className="w-3 h-3 text-[#12372A]" />
-                    {st}
+                    {translateActionStatus(language, st)}
                   </span>
                 </div>
                 <p className="text-[11px] text-gray-600 line-clamp-2">{act.whyPriority}</p>
@@ -124,14 +198,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* Weather Summary Card */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 space-y-3">
+      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
             <CloudSun className="w-4 h-4 text-[#12372A]" />
-            Tiempo en {weather.locationLabel}
+            {t(language, 'weatherIn')} {weather.locationLabel}
           </span>
-          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E4F4EA] text-[#12372A]">
-            {weather.isFallback ? '• Referencia' : '• En vivo Open-Meteo'}
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E4F4EA] text-[#12372A]">
+            {weather.isFallback ? t(language, 'reference') : t(language, 'liveOpenMeteo')}
           </span>
         </div>
 
@@ -140,19 +214,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             {weather.current.temp} °C
           </span>
           <div className="text-xs text-gray-500">
-            <p className="font-medium text-gray-700">{weather.current.conditionLabel}</p>
+            <p className="font-semibold text-gray-800">
+              {translateWeatherCondition(language, weather.current.conditionLabel)}
+            </p>
             <p>
-              {weather.current.humidity}% humedad relativa · Viento{' '}
+              {weather.current.humidity}% {t(language, 'humidity')} · {t(language, 'wind')}{' '}
               {weather.current.windSpeed} km/h
             </p>
           </div>
         </div>
 
-        <div className="pt-2 border-t border-gray-100 flex items-start gap-2">
+        <div className="pt-2.5 border-t border-gray-100 flex items-start gap-2">
           <Droplets className="w-4 h-4 text-[#12372A] shrink-0 mt-0.5" />
           <div className="text-xs">
             <p className="font-semibold text-gray-900">
-              Próximo turno · {profile.waterSchedule || 'Por confirmar'}
+              {t(language, 'nextTurn')} · {profile.waterSchedule || 'Por confirmar'}
             </p>
             <p className="text-gray-500">
               {profile.waterSource} · {profile.irrigationSystem} · {profile.storage}
@@ -162,15 +238,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* 7-day Forecast */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 space-y-2.5">
+      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-2.5">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-gray-900">Pronóstico para 7 días</h3>
+          <h3 className="text-xs font-bold text-gray-900">
+            {t(language, 'forecast7Days')}
+          </h3>
           <button
             type="button"
             onClick={() => onNavigate('climate')}
-            className="text-[11px] font-semibold text-[#12372A] cursor-pointer"
+            className="text-xs font-semibold text-[#12372A] cursor-pointer"
           >
-            Ver detalle
+            {t(language, 'viewDetail')}
           </button>
         </div>
 
@@ -180,12 +258,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               key={day.date}
               className="py-2 flex items-center justify-between text-xs"
             >
-              <span className="font-medium text-gray-800 w-12">{day.dayShort}</span>
-              <span className="text-gray-500 text-[11px]">
-                Lluvia: {day.precipMm} mm
+              <span className="font-semibold text-gray-800 w-12">
+                {translateDayShort(language, day.dayShort)}
+              </span>
+              <span className="flex items-center gap-1.5 text-gray-500 text-[11px]">
+                <DayWeatherIcon code={day.weatherCode} precip={day.precipMm} />
+                {day.precipMm > 0 ? (
+                  <span className="px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 font-medium">
+                    {day.precipMm} mm
+                  </span>
+                ) : (
+                  <span>{t(language, 'noRain')}</span>
+                )}
               </span>
               <span className="font-semibold text-gray-900">
-                {day.tempMax}° / <span className="text-gray-500">{day.tempMin}°</span>
+                {day.tempMax}° / <span className="text-gray-400">{day.tempMin}°</span>
               </span>
             </div>
           ))}

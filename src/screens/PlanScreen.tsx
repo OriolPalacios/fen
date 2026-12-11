@@ -1,12 +1,19 @@
 import React, { useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import type { ActionStatus, AiAnalysis, MypeProfile } from '../types';
+import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import {
+  t,
+  translateActionStatus,
+  translateActionStatusShort,
+  translatePriority,
+} from '../i18n/translations';
+import type { ActionStatus, AiAnalysis, Language, MypeProfile } from '../types';
 
 interface PlanScreenProps {
   profile: MypeProfile;
   analysis: AiAnalysis;
   actionStatuses: Record<string, ActionStatus>;
   isAnalyzing: boolean;
+  language: Language;
   onStatusChange: (actionId: string, status: ActionStatus) => void;
   onRegenerate: () => void;
 }
@@ -17,19 +24,6 @@ const ALL_STATUSES: ActionStatus[] = [
   'Completada',
   'No puedo realizarla',
 ];
-
-function statusStyle(status: ActionStatus): string {
-  switch (status) {
-    case 'Pendiente':
-      return 'bg-blue-50 text-blue-700 border-blue-200';
-    case 'En ejecución':
-      return 'bg-sky-50 text-sky-700 border-sky-200';
-    case 'Completada':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    case 'No puedo realizarla':
-      return 'bg-amber-50 text-amber-800 border-amber-200';
-  }
-}
 
 function priorityStyle(priority: 'Alta' | 'Media' | 'Baja'): string {
   switch (priority) {
@@ -47,10 +41,17 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
   analysis,
   actionStatuses,
   isAnalyzing,
+  language,
   onStatusChange,
   onRegenerate,
 }) => {
   const [filter, setFilter] = useState<'Todas' | ActionStatus>('Todas');
+  const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
+
+  const completedCount = analysis.actions.filter(
+    (a) => actionStatuses[a.id] === 'Completada'
+  ).length;
+  const totalActions = analysis.actions.length;
 
   const filteredActions = analysis.actions.filter((act) => {
     if (filter === 'Todas') return true;
@@ -58,27 +59,54 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
     return current === filter;
   });
 
+  const toggleDetails = (id: string) => {
+    setExpandedDetails((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            Plan de adaptación
+            {t(language, 'planTitle')}
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
-            {profile.companyName || 'MYPE'} · {profile.cropType || 'Cultivo'} · Suelo{' '}
-            {profile.soilType}
+            {profile.companyName || 'MYPE'} · {profile.cropType || 'Cultivo'} ·{' '}
+            {profile.cultivatedArea || 'Parcela'}
           </p>
         </div>
         <button
           type="button"
           onClick={onRegenerate}
           disabled={isAnalyzing}
-          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E4F4EA] text-[#12372A] text-[11px] font-semibold hover:bg-[#D9F2E3] disabled:opacity-50 cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#E4F4EA] text-[#12372A] text-xs font-semibold hover:bg-[#D9F2E3] disabled:opacity-50 cursor-pointer"
         >
-          <Sparkles className="w-3 h-3" />
-          {isAnalyzing ? 'Generando...' : 'Regenerar'}
+          <Sparkles className="w-3.5 h-3.5" />
+          {isAnalyzing ? t(language, 'generating') : t(language, 'regenerate')}
         </button>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold text-gray-800">{t(language, 'planProgress')}</span>
+          <span className="font-bold text-[#12372A]">
+            {t(language, 'completedCount', { done: completedCount, total: totalActions })}
+          </span>
+        </div>
+        <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[#12372A] rounded-full transition-all"
+            style={{
+              width: `${totalActions > 0 ? Math.round((completedCount / totalActions) * 100) : 0}%`,
+            }}
+          />
+        </div>
+        <p className="text-[10px] text-gray-500">
+          {language === 'qu'
+            ? 'Yachay pukyukuna: FAO · INIA · SENASA · SENAMHI · MIDAGRI · GORE Cusco'
+            : 'Base técnica verificada: FAO · INIA · SENASA · SENAMHI · MIDAGRI · GORE Cusco'}
+        </p>
       </div>
 
       {/* Filter Chips */}
@@ -88,25 +116,33 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium border cursor-pointer ${
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer ${
               filter === item
                 ? 'bg-[#12372A] text-white border-[#12372A]'
                 : 'bg-white text-gray-600 border-gray-200'
             }`}
           >
-            {item}
+            {item === 'Todas'
+              ? t(language, 'allFilter')
+              : translateActionStatus(language, item)}
           </button>
         ))}
       </div>
 
       {filteredActions.length === 0 ? (
         <div className="bg-white rounded-2xl p-6 text-center border border-gray-200/80 text-xs text-gray-500">
-          No hay acciones en estado "{filter}".
+          {t(language, 'noActionsInStatus', {
+            filter:
+              filter === 'Todas'
+                ? t(language, 'allFilter')
+                : translateActionStatus(language, filter),
+          })}
         </div>
       ) : (
         <div className="space-y-4">
           {filteredActions.map((act) => {
             const currentStatus = actionStatuses[act.id] || 'Pendiente';
+            const isOpen = Boolean(expandedDetails[act.id]);
             return (
               <div
                 key={act.id}
@@ -118,50 +154,86 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
                       act.priority
                     )}`}
                   >
-                    • Prioridad {act.priority.toLowerCase()}
+                    • {t(language, 'priorityLabel')} {translatePriority(language, act.priority)}
                   </span>
-
-                  <select
-                    aria-label="Estado de la acción"
-                    value={currentStatus}
-                    onChange={(e) =>
-                      onStatusChange(act.id, e.target.value as ActionStatus)
-                    }
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border focus:outline-none cursor-pointer ${statusStyle(
-                      currentStatus
-                    )}`}
-                  >
-                    {ALL_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="text-[11px] font-medium text-gray-500">{act.when}</span>
                 </div>
 
                 <div className="space-y-1.5">
                   <h2 className="text-lg font-bold text-gray-900 leading-snug">
                     {act.title}
                   </h2>
-                  <p className="text-xs text-gray-600 leading-relaxed">
+                  <p className="text-[13px] text-gray-600 leading-relaxed">
                     {act.description}
                   </p>
                 </div>
 
                 <div className="bg-[#E4F4EA] rounded-2xl p-3.5 space-y-1">
-                  <p className="text-xs font-bold text-[#12372A]">Por qué es prioritario</p>
-                  <p className="text-xs text-[#12372A]/90 leading-relaxed">
+                  <p className="text-xs font-bold text-[#12372A]">
+                    {t(language, 'whyPriority')}
+                  </p>
+                  <p className="text-xs text-[#12372A]/95 leading-relaxed">
                     {act.whyPriority}
                   </p>
                 </div>
 
-                <div className="divide-y divide-gray-100 text-xs">
-                  <KeyValueRow label="Cuándo" value={act.when} />
-                  <KeyValueRow label="Recursos" value={act.resources} />
-                  <KeyValueRow label="Costo" value={act.cost} />
-                  <KeyValueRow label="Factibilidad" value={act.feasibility} />
-                  <KeyValueRow label="Fuente técnica" value={act.technicalSource} />
+                {/* 1-tap Status Selector */}
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-medium text-gray-500">
+                    {t(language, 'executionStatus')}
+                  </p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {ALL_STATUSES.map((st) => {
+                      const active = currentStatus === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => onStatusChange(act.id, st)}
+                          className={`py-2 px-1 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#12372A] text-white border-[#12372A]'
+                              : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                          }`}
+                        >
+                          {translateActionStatusShort(language, st)}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => toggleDetails(act.id)}
+                  className="w-full pt-2 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-gray-600 hover:text-gray-900 cursor-pointer"
+                >
+                  <span>
+                    {isOpen
+                      ? t(language, 'hideTechSheet')
+                      : t(language, 'showTechSheet')}
+                  </span>
+                  {isOpen ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </button>
+
+                {isOpen && (
+                  <div className="divide-y divide-gray-100 text-xs pt-1">
+                    <KeyValueRow label={t(language, 'resources')} value={act.resources} />
+                    <KeyValueRow label={t(language, 'cost')} value={act.cost} />
+                    <KeyValueRow
+                      label={t(language, 'feasibility')}
+                      value={act.feasibility}
+                    />
+                    <KeyValueRow
+                      label={t(language, 'technicalSource')}
+                      value={act.technicalSource}
+                    />
+                  </div>
+                )}
               </div>
             );
           })}

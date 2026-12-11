@@ -1,10 +1,13 @@
 import React from 'react';
-import type { AiAnalysis, MypeProfile, ScreenId, WeatherData } from '../types';
+import { CloudRain, Droplets, Thermometer, Wind } from 'lucide-react';
+import { t, translateWeatherCondition } from '../i18n/translations';
+import type { AiAnalysis, Language, MypeProfile, ScreenId, WeatherData } from '../types';
 
 interface ClimateScreenProps {
   profile: MypeProfile;
   weather: WeatherData;
   analysis: AiAnalysis;
+  language: Language;
   onNavigate: (screen: ScreenId) => void;
 }
 
@@ -12,6 +15,7 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
   profile,
   weather,
   analysis,
+  language,
   onNavigate,
 }) => {
   const maxHourTemp = Math.max(...weather.hourly24.map((h) => h.temp), 25);
@@ -27,58 +31,67 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Inteligencia climática
+          {t(language, 'climateTitle')}
         </h1>
         <p className="text-xs text-gray-500 mt-0.5">
-          {weather.locationLabel} · Actualizado: {updatedLabel}
+          {weather.locationLabel} · {t(language, 'updatedLabel')}: {updatedLabel}
         </p>
       </div>
 
       <button
         type="button"
         onClick={() => onNavigate('risks')}
-        className="w-full py-3 px-4 rounded-xl bg-[#12372A] text-white text-xs font-semibold hover:bg-[#0E2B21] transition-colors cursor-pointer"
+        className="w-full py-3.5 px-4 rounded-2xl bg-[#12372A] text-white text-xs font-semibold hover:bg-[#0E2B21] transition-colors cursor-pointer shadow-xs"
       >
-        Revisar semáforo de riesgos ({analysis.heroAlert.category.toLowerCase()})
+        {t(language, 'reviewRisksBtn')} ({analysis.heroAlert.category.toLowerCase()})
       </button>
 
       {/* 2x2 KPI Grid */}
       <div className="grid grid-cols-2 gap-2.5">
         <MetricCard
-          label="Temperatura"
+          icon={<Thermometer className="w-4 h-4 text-[#12372A]" />}
+          label={t(language, 'tempLabel')}
           value={`${weather.current.temp} °C`}
-          sub={weather.current.conditionLabel}
+          sub={translateWeatherCondition(language, weather.current.conditionLabel)}
         />
         <MetricCard
-          label="Humedad relativa"
+          icon={<Droplets className="w-4 h-4 text-sky-600" />}
+          label={t(language, 'humidityLabel')}
           value={`${weather.current.humidity} %`}
-          sub="Aire exterior"
+          sub={t(language, 'outsideAir')}
         />
         <MetricCard
-          label="Precipitación"
+          icon={<CloudRain className="w-4 h-4 text-sky-600" />}
+          label={t(language, 'precipLabel')}
           value={`${weather.current.precipitation} mm`}
-          sub="Registro actual"
+          sub={t(language, 'currentRecord')}
         />
         <MetricCard
-          label="Viento"
+          icon={<Wind className="w-4 h-4 text-emerald-700" />}
+          label={t(language, 'windLabel')}
           value={`${weather.current.windSpeed} km/h`}
-          sub={`Dirección ${weather.current.windDirection}`}
+          sub={`${t(language, 'direction')} ${weather.current.windDirection}`}
         />
       </div>
 
       {/* Próximas 24 horas */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 space-y-3">
-        <div>
-          <h2 className="text-sm font-bold text-gray-900">Próximas 24 horas</h2>
-          <p className="text-[11px] text-gray-500">Temperatura exterior estimada · °C</p>
+      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">{t(language, 'next24h')}</h2>
+            <p className="text-[11px] text-gray-500">{t(language, 'estimatedTemp')}</p>
+          </div>
+          <span className="text-[10px] font-medium text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">
+            {t(language, 'every3h')}
+          </span>
         </div>
 
-        <div className="grid grid-cols-8 gap-1.5 items-end h-32 pt-4">
+        <div className="grid grid-cols-8 gap-1.5 items-end h-36 pt-4">
           {weather.hourly24.map((h) => {
-            const heightPct = Math.max(20, Math.round((h.temp / maxHourTemp) * 100));
+            const heightPct = Math.max(22, Math.round((h.temp / maxHourTemp) * 100));
             return (
               <div key={h.hourLabel} className="flex flex-col items-center h-full justify-end">
-                <span className="text-[10px] font-semibold text-gray-700 mb-1">
+                <span className="text-[10px] font-semibold text-gray-800 mb-1">
                   {h.temp}°
                 </span>
                 <div
@@ -86,6 +99,11 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
                   style={{ height: `${heightPct}%` }}
                 />
                 <span className="text-[10px] text-gray-500 mt-1">{h.hourLabel}</span>
+                {h.precipProb >= 25 && (
+                  <span className="text-[9px] font-semibold text-sky-700">
+                    {h.precipProb}%
+                  </span>
+                )}
               </div>
             );
           })}
@@ -93,11 +111,13 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
       </div>
 
       {/* Avisos y perspectivas */}
-      <div className="bg-white rounded-2xl p-4 border border-gray-200/80 space-y-2">
-        <h2 className="text-sm font-bold text-gray-900">Avisos y perspectivas</h2>
+      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-2">
+        <h2 className="text-sm font-bold text-gray-900">{t(language, 'advisoriesTitle')}</h2>
         <p className="text-xs text-gray-600 leading-relaxed">
-          Para <span className="font-semibold text-gray-900">{profile.cropType || 'tu cultivo'}</span>{' '}
-          en suelo <span className="font-semibold text-gray-900">{profile.soilType}</span>,{' '}
+          <span className="font-semibold text-gray-900">{profile.cropType || 'Cultivo'}</span>{' '}
+          {profile.cultivatedArea ? `(${profile.cultivatedArea}) ` : ''}
+          · {t(language, 'soilPrefix')}{' '}
+          <span className="font-semibold text-gray-900">{profile.soilType}</span>:{' '}
           {analysis.heroAlert.description}
         </p>
       </div>
@@ -106,15 +126,21 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
 };
 
 interface MetricCardProps {
+  icon: React.ReactNode;
   label: string;
   value: string;
   sub: string;
 }
 
-const MetricCard: React.FC<MetricCardProps> = ({ label, value, sub }) => (
-  <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1">
-    <p className="text-[11px] text-gray-500">{label}</p>
+const MetricCard: React.FC<MetricCardProps> = ({ icon, label, value, sub }) => (
+  <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1.5">
+    <div className="flex items-center justify-between">
+      <span className="text-[11px] font-medium text-gray-500">{label}</span>
+      <span className="w-7 h-7 rounded-xl bg-[#F6F8F7] flex items-center justify-center">
+        {icon}
+      </span>
+    </div>
     <p className="text-xl font-bold text-gray-900">{value}</p>
-    <p className="text-[11px] text-gray-500">{sub}</p>
+    <p className="text-[11px] text-gray-500 truncate">{sub}</p>
   </div>
 );
