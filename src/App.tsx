@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
 import { FALLBACK_WEATHER, generateLocalFallbackAnalysis } from './data/defaults';
 import { BusinessScreen } from './screens/BusinessScreen';
@@ -73,19 +73,26 @@ export function App() {
   );
   const [finance, setFinance] = useState<FinanceData>(() => loadFinance());
 
+  const requestIdRef = useRef(0);
+  const currentLangRef = useRef<Language>(language);
+
   const runWeatherAndAi = useCallback(
     async (targetProfile: MypeProfile, forceAi: boolean, targetLang: Language) => {
+      const reqId = ++requestIdRef.current;
       setIsAnalyzing(true);
       setAiWarning(undefined);
 
       const liveWeather = await fetchCuscoWeather(targetProfile);
+      if (reqId !== requestIdRef.current) return;
       setWeather(liveWeather);
 
       if (!forceAi) {
         const cached = loadCachedAnalysis(targetProfile, targetLang);
         if (cached) {
-          setAnalysis(cached);
-          setIsAnalyzing(false);
+          if (reqId === requestIdRef.current && targetLang === currentLangRef.current) {
+            setAnalysis(cached);
+            setIsAnalyzing(false);
+          }
           return;
         }
       }
@@ -95,12 +102,16 @@ export function App() {
         liveWeather,
         targetLang
       );
-      setAnalysis(result.analysis);
-      setAiWarning(result.warning);
+
       if (result.analysis.source === 'gemini') {
         saveCachedAnalysis(targetProfile, result.analysis, targetLang);
       }
-      setIsAnalyzing(false);
+
+      if (reqId === requestIdRef.current && targetLang === currentLangRef.current) {
+        setAnalysis(result.analysis);
+        setAiWarning(result.warning);
+        setIsAnalyzing(false);
+      }
     },
     []
   );
@@ -112,11 +123,16 @@ export function App() {
   }, []);
 
   const handleLanguageChange = (nextLang: Language) => {
+    if (nextLang === language) return;
+    currentLangRef.current = nextLang;
+    requestIdRef.current += 1;
     setLanguage(nextLang);
     saveLanguage(nextLang);
     const cached = loadCachedAnalysis(profile, nextLang);
     if (cached) {
       setAnalysis(cached);
+      setAiWarning(undefined);
+      setIsAnalyzing(false);
     } else {
       setAnalysis(generateLocalFallbackAnalysis(profile, weather, nextLang));
       void runWeatherAndAi(profile, false, nextLang);
