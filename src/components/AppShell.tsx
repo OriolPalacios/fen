@@ -90,16 +90,16 @@ export const AppShell: React.FC<AppShellProps> = ({
           : 'more';
 
   return (
-    <div className="h-dvh overflow-hidden bg-gradient-to-br from-[#DDECE3] via-[#ECF2EE] to-[#E2ECE6] flex justify-center sm:items-center sm:p-4">
-      <div className="w-full max-w-[430px] h-full sm:h-[min(860px,calc(100dvh-2rem))] bg-[#F4F8F5] sm:rounded-[28px] sm:shadow-xl sm:border sm:border-emerald-950/10 flex flex-col overflow-hidden relative">
+    <div className="h-dvh overflow-hidden bg-gradient-to-br from-[#071F17] via-[#0D3326] to-[#134E3A] flex justify-center sm:items-center sm:p-4">
+      <div className="w-full max-w-[430px] h-full sm:h-[min(860px,calc(100dvh-2rem))] bg-[#EEF6F1] sm:rounded-[28px] sm:shadow-2xl sm:border sm:border-lime-400/25 flex flex-col overflow-hidden relative">
         {/* Top Header */}
-        <header className="bg-white/95 backdrop-blur border-b border-emerald-950/5 px-4 py-3 flex items-center justify-between gap-2 shrink-0 z-30">
+        <header className="bg-white/95 backdrop-blur border-b border-emerald-950/10 px-4 py-3 flex items-center justify-between gap-2 shrink-0 z-30">
           <button
             type="button"
             onClick={() => onNavigate(showBottomNav ? 'home' : 'landing')}
             className="flex items-center gap-2 text-left cursor-pointer shrink-0"
           >
-            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0F3D2E] to-[#1E7A56] text-white font-bold text-sm flex items-center justify-center shadow-xs">
+            <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0F3D2E] via-[#15803D] to-[#84CC16] text-white font-bold text-sm flex items-center justify-center shadow-sm">
               Y
             </span>
             <span className="font-semibold text-[15px] text-gray-900 tracking-tight">
@@ -131,10 +131,10 @@ export const AppShell: React.FC<AppShellProps> = ({
             {showBottomNav && (
               <>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
                     aiSource === 'gemini'
-                      ? 'bg-[#E4F4EA] text-[#12372A]'
-                      : 'bg-blue-50 text-blue-700'
+                      ? 'bg-lime-300/35 text-[#0F3D2E] border-lime-400/70'
+                      : 'bg-sky-50 text-sky-700 border-sky-200'
                   }`}
                 >
                   <Sparkles className="w-3 h-3" />
@@ -246,7 +246,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         {/* Floating Bottom Navigation */}
         {showBottomNav && (
-          <nav className="absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur-md border border-gray-200/90 shadow-lg shadow-black/10 rounded-2xl px-2 py-1.5 grid grid-cols-4 gap-1 z-30">
+          <nav className="absolute bottom-3 left-3 right-3 bg-[#0C2C21]/95 backdrop-blur-md border border-lime-400/20 shadow-xl shadow-black/25 rounded-2xl px-2 py-1.5 grid grid-cols-4 gap-1 z-30">
             <NavTab
               label={t(language, 'navHome')}
               active={activeTab === 'home'}
@@ -289,10 +289,10 @@ const NavTab: React.FC<NavTabProps> = ({ label, active, onClick, icon }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
+    className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-all cursor-pointer ${
       active
-        ? 'bg-[#12372A] text-white font-semibold shadow-xs'
-        : 'text-gray-500 hover:text-[#12372A] hover:bg-[#E4F4EA]/60'
+        ? 'bg-[#A3E635] text-[#0A261D] font-bold shadow-sm'
+        : 'text-emerald-100/75 hover:text-white hover:bg-white/10'
     }`}
   >
     {icon}

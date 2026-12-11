@@ -72,7 +72,7 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
       <button
         type="button"
         onClick={() => onNavigate('risks')}
-        className="w-full py-3.5 px-4 rounded-2xl bg-[#12372A] text-white text-xs font-semibold hover:bg-[#0E2B21] transition-colors cursor-pointer shadow-xs"
+        className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#0F3D2E] to-[#15803D] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer shadow-sm"
       >
         {t(language, 'reviewRisksBtn')} ({analysis.heroAlert.category.toLowerCase()})
       </button>
@@ -169,8 +169,8 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
                 <div
                   className={`w-full rounded-t-md border-t-2 transition-all ${
                     isPeak
-                      ? 'bg-gradient-to-t from-amber-300 to-amber-200 border-amber-500'
-                      : 'bg-gradient-to-t from-sky-300 to-cyan-100 border-sky-600'
+                      ? 'bg-gradient-to-t from-lime-400 to-lime-200 border-lime-600'
+                      : 'bg-gradient-to-t from-sky-400 to-cyan-200 border-sky-600'
                   }`}
                   style={{ height: `${heightPct}%` }}
                 />
@@ -221,8 +221,8 @@ const MetricCard: React.FC<MetricCardProps> = ({
   onInfoClick,
 }) => (
   <div
-    className={`bg-white rounded-2xl p-3.5 border space-y-1.5 transition-colors ${
-      active ? 'border-[#12372A] ring-1 ring-[#12372A]/20' : 'border-gray-200/80'
+    className={`bg-white rounded-2xl p-3.5 border shadow-sm space-y-1.5 transition-colors ${
+      active ? 'border-[#15803D] ring-2 ring-lime-400/50' : 'border-emerald-950/10'
     }`}
   >
     <div className="flex items-center justify-between gap-1">

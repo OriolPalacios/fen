@@ -27,6 +27,7 @@ const AI_ANALYSIS_SCHEMA = {
     'simulatorAdvice',
     'trainingHighlights',
     'pestsGuide',
+    'irrigationPlan',
   ],
   properties: {
     heroAlert: {
@@ -103,6 +104,10 @@ const AI_ANALYSIS_SCHEMA = {
           technicalSource: { type: 'STRING' },
           estimatedWaterSavedLiters: { type: 'INTEGER' },
           impactSummary: { type: 'STRING' },
+          howToApplySteps: {
+            type: 'ARRAY',
+            items: { type: 'STRING' },
+          },
         },
       },
     },
@@ -174,6 +179,51 @@ const AI_ANALYSIS_SCHEMA = {
         },
       },
     },
+    irrigationPlan: {
+      type: 'OBJECT',
+      required: [
+        'currentMethod',
+        'recommendedMethod',
+        'headline',
+        'whyOptimal',
+        'savings',
+        'estimatedInvestment',
+        'requiredMaterials',
+        'implementationSteps',
+        'trainingGuideTitle',
+        'trainingGuideIntro',
+        'localZoneNotes',
+        'technicalSource',
+      ],
+      properties: {
+        currentMethod: { type: 'STRING' },
+        recommendedMethod: { type: 'STRING' },
+        headline: { type: 'STRING' },
+        whyOptimal: { type: 'STRING' },
+        savings: {
+          type: 'OBJECT',
+          required: [
+            'waterLitersPerWeek',
+            'waterPercentLabel',
+            'timeHoursPerWeek',
+            'moneySolesPerMonth',
+          ],
+          properties: {
+            waterLitersPerWeek: { type: 'INTEGER' },
+            waterPercentLabel: { type: 'STRING' },
+            timeHoursPerWeek: { type: 'STRING' },
+            moneySolesPerMonth: { type: 'STRING' },
+          },
+        },
+        estimatedInvestment: { type: 'STRING' },
+        requiredMaterials: { type: 'ARRAY', items: { type: 'STRING' } },
+        implementationSteps: { type: 'ARRAY', items: { type: 'STRING' } },
+        trainingGuideTitle: { type: 'STRING' },
+        trainingGuideIntro: { type: 'STRING' },
+        localZoneNotes: { type: 'STRING' },
+        technicalSource: { type: 'STRING' },
+      },
+    },
   },
 };
 
@@ -226,13 +276,18 @@ ${languageRule}
    - Suelo: "${profile.soilType || 'por confirmar'}"
    - Acceso al agua: "${profile.waterSource}" / "${profile.irrigationSystem}" / "${profile.waterSchedule}" / "${profile.storage}" / "${profile.waterAvailability}"
    - Manejo adicional: "${profile.additionalNotes || 'No especificado'}"
-3. Cada acción en "actions" debe citar al menos una fuente verificada (${VERIFIED_SOURCES.join(', ')}) en "technicalSource", e incluir "estimatedWaterSavedLiters" (entero >= 0 realista según el área "${profile.cultivatedArea}" y el clima: ej. si llueve y se reduce riego, o si se usa mulch/pulsos cortos, cuántos litros semanales ahorra; 0 si no aplica ahorro directo de agua) e "impactSummary" (1 línea corta con el beneficio concreto).
-4. En "pestsGuide", genera entre 3 y 4 plagas/enfermedades principales específicas del cultivo "${profile.cropType || 'cultivo principal'}" (ej. para Fresa: Arañita roja, Botrytis/Moho gris, Pulgón, Trips; para Papa: Rancha, Gorgojo, Polilla; etc.) con su "riskLevel" según el clima actual. Para cada plaga, incluye 3 soluciones rankeadas ("rank": 1, 2, 3) mezclando "Natural" y "Química" (especificando el grupo químico / ingrediente activo / modo de acción en "chemicalOrActiveType"). Si el productor declaró manejo orgánico, pon las soluciones "Natural" en los primeros puestos (#1 y #2).
-5. GUARDIAS DE SEGURIDAD OBLIGATORIAS (CRÍTICO):
+3. Cada acción en "actions" debe citar al menos una fuente verificada (${VERIFIED_SOURCES.join(', ')}) en "technicalSource", incluir "estimatedWaterSavedLiters" (entero >= 0 realista según el área "${profile.cultivatedArea}" y el clima), "impactSummary" (1 línea corta con el beneficio concreto) y "howToApplySteps" (3 pasos prácticos y claros explicando EXACTAMENTE cómo el productor debe ejecutar esa acción en campo).
+4. En "irrigationPlan", evalúa el método actual "${profile.irrigationSystem || 'por confirmar'}" para ${profile.cropType || 'cultivo'} (${profile.cultivatedArea || 'área'}) en ${profile.district || 'Cusco'}, ${profile.province || 'Cusco'} con suelo ${profile.soilType}:
+   - Si riega por gravedad, surcos o manual: recomienda tecnificar específicamente a Riego por Goteo localizado para su cultivo.
+   - Si ya riega por goteo o aspersión: recomienda cómo optimizarlo (pulsos cortos, sectorización, filtro, mulch).
+   - Calcula de forma realista "savings" (cuántos litros/semana, %, horas/semana y S//mes ahorra al implementarlo).
+   - Detalla "requiredMaterials", "estimatedInvestment" y 4-5 pasos claros en "implementationSteps" + "trainingGuideTitle", "trainingGuideIntro" y "localZoneNotes" para la sección de Capacitaciones.
+5. En "pestsGuide", genera entre 3 y 4 plagas/enfermedades principales específicas del cultivo "${profile.cropType || 'cultivo principal'}" (ej. para Fresa: Arañita roja, Botrytis/Moho gris, Pulgón, Trips; para Papa: Rancha, Gorgojo, Polilla; etc.) con su "riskLevel" según el clima actual. Para cada plaga, incluye 3 soluciones rankeadas ("rank": 1, 2, 3) mezclando "Natural" y "Química" (especificando el grupo químico / ingrediente activo / modo de acción en "chemicalOrActiveType"). Si el productor declaró manejo orgánico, pon las soluciones "Natural" en los primeros puestos (#1 y #2).
+6. GUARDIAS DE SEGURIDAD OBLIGATORIAS (CRÍTICO):
    - NUNCA recomiendes regar si no hay agua confirmada: si el productor no tiene reservorio propio o tiene disponibilidad intermitente/por confirmar, SIEMPRE indica primero confirmar caudal/disponibilidad del turno antes de regar y prioriza conservar humedad (mulch, ventilación, sectores clave).
    - NUNCA inventes dosis ni concentraciones numéricas (prohibido inventar ml/L, g/L, cc/mochila, kg/ha) de insecticidas, fungicidas o fertilizantes, ni en "actions" ni en "pestsGuide". Remite siempre a la etiqueta oficial del producto o validación técnica de SENASA/INIA.
    - Si el productor indica manejo orgánico en sus notas, prioriza alternativas orgánicas y aclara en soluciones químicas que solo aplican si cambia a manejo convencional bajo supervisión técnica.
-6. Mantén exactamente 6 riesgos en "risks" (Estrés hídrico, Temperaturas elevadas, Heladas, Granizadas, Vulnerabilidad fitosanitaria, Interrupción productiva).`;
+7. Mantén exactamente 6 riesgos en "risks" (Estrés hídrico, Temperaturas elevadas, Heladas, Granizadas, Vulnerabilidad fitosanitaria, Interrupción productiva).`;
 }
 
 const DOSE_REGEX =
@@ -311,8 +366,61 @@ function applySafetyGuardrails(
         src.impactSummary || fallback.actions[i]?.impactSummary || '',
         language
       ),
+      howToApplySteps:
+        Array.isArray(src.howToApplySteps) && src.howToApplySteps.length > 0
+          ? src.howToApplySteps.map((s) => sanitizeDoses(s, language))
+          : fallback.actions[i]?.howToApplySteps ?? [],
     });
   }
+
+  const rawIrr = parsed.irrigationPlan;
+  const fbIrr = fallback.irrigationPlan;
+  const normalizedIrrigation = rawIrr?.recommendedMethod
+    ? {
+        currentMethod: rawIrr.currentMethod || fbIrr.currentMethod,
+        recommendedMethod: sanitizeDoses(rawIrr.recommendedMethod, language),
+        headline: sanitizeDoses(rawIrr.headline || fbIrr.headline, language),
+        whyOptimal: sanitizeDoses(rawIrr.whyOptimal || fbIrr.whyOptimal, language),
+        savings: {
+          waterLitersPerWeek:
+            typeof rawIrr.savings?.waterLitersPerWeek === 'number' &&
+            rawIrr.savings.waterLitersPerWeek >= 0
+              ? Math.round(rawIrr.savings.waterLitersPerWeek)
+              : fbIrr.savings.waterLitersPerWeek,
+          waterPercentLabel:
+            rawIrr.savings?.waterPercentLabel || fbIrr.savings.waterPercentLabel,
+          timeHoursPerWeek:
+            rawIrr.savings?.timeHoursPerWeek || fbIrr.savings.timeHoursPerWeek,
+          moneySolesPerMonth:
+            rawIrr.savings?.moneySolesPerMonth || fbIrr.savings.moneySolesPerMonth,
+        },
+        estimatedInvestment:
+          rawIrr.estimatedInvestment || fbIrr.estimatedInvestment,
+        requiredMaterials:
+          Array.isArray(rawIrr.requiredMaterials) &&
+          rawIrr.requiredMaterials.length > 0
+            ? rawIrr.requiredMaterials
+            : fbIrr.requiredMaterials,
+        implementationSteps:
+          Array.isArray(rawIrr.implementationSteps) &&
+          rawIrr.implementationSteps.length > 0
+            ? rawIrr.implementationSteps.map((s) => sanitizeDoses(s, language))
+            : fbIrr.implementationSteps,
+        trainingGuideTitle:
+          rawIrr.trainingGuideTitle || fbIrr.trainingGuideTitle,
+        trainingGuideIntro: sanitizeDoses(
+          rawIrr.trainingGuideIntro || fbIrr.trainingGuideIntro,
+          language
+        ),
+        localZoneNotes: sanitizeDoses(
+          rawIrr.localZoneNotes || fbIrr.localZoneNotes,
+          language
+        ),
+        technicalSource: ensureVerifiedSource(
+          rawIrr.technicalSource || fbIrr.technicalSource
+        ),
+      }
+    : fbIrr;
 
   const rawPests =
     Array.isArray(parsed.pestsGuide) && parsed.pestsGuide.length > 0
@@ -372,6 +480,7 @@ function applySafetyGuardrails(
         ? parsed.trainingHighlights
         : fallback.trainingHighlights,
     pestsGuide: normalizedPests,
+    irrigationPlan: normalizedIrrigation,
   };
 }
 

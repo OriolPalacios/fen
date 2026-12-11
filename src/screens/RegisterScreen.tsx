@@ -140,7 +140,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   return (
     <div ref={topRef} className="space-y-4">
       {/* Interactive Stepper Header */}
-      <div className="bg-gradient-to-br from-[#0F3D2E] via-[#15573F] to-[#1E7252] text-white rounded-3xl p-4 space-y-3 shadow-sm">
+      <div className="bg-gradient-to-br from-[#0B2E22] via-[#104734] to-[#166534] text-white rounded-3xl p-4 space-y-3 shadow-md ring-1 ring-lime-400/20">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-emerald-100">
             {t(language, 'stepOf5', { step })} · {stepLabels[step - 1]}
@@ -177,9 +177,9 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 <div
                   className={`h-1.5 rounded-full transition-colors ${
                     active
-                      ? 'bg-white'
+                      ? 'bg-[#A3E635]'
                       : completed
-                        ? 'bg-[#D9F2E3]'
+                        ? 'bg-emerald-300'
                         : 'bg-white/20 group-hover:bg-white/35'
                   }`}
                 />
@@ -683,7 +683,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           <button
             type="button"
             onClick={() => onComplete(form)}
-            className="flex-1 py-3.5 rounded-2xl bg-[#12372A] text-white text-sm font-semibold hover:bg-[#0E2B21] cursor-pointer shadow-xs"
+            className="flex-1 py-3.5 rounded-2xl bg-[#A3E635] text-[#0A261D] text-sm font-bold hover:bg-[#bef264] cursor-pointer shadow-sm"
           >
             {t(language, 'regSave')}
           </button>

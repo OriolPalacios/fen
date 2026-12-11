@@ -23,8 +23,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   return (
     <div className="space-y-4">
       {/* Hero Card */}
-      <div className="bg-gradient-to-br from-[#0F3D2E] via-[#15573F] to-[#1E7252] text-white rounded-3xl p-5 space-y-4 shadow-md">
-        <p className="text-[10px] font-semibold tracking-widest uppercase text-emerald-200/90">
+      <div className="bg-gradient-to-br from-[#0B2E22] via-[#104734] to-[#166534] text-white rounded-3xl p-5 space-y-4 shadow-lg ring-1 ring-lime-400/25">
+        <p className="text-[10px] font-bold tracking-widest uppercase text-lime-300">
           {t(language, 'landingTag')}
         </p>
 
@@ -40,7 +40,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('register')}
-          className="w-full py-3 px-4 rounded-xl bg-[#D9F2E3] text-[#12372A] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#c8ebd6] transition-colors cursor-pointer"
+          className="w-full py-3 px-4 rounded-xl bg-[#A3E635] text-[#0A261D] font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#bef264] transition-colors cursor-pointer shadow-sm"
         >
           {t(language, 'landingCta')}
           <ArrowRight className="w-4 h-4" />
@@ -99,24 +99,30 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           {t(language, 'landingSectionTitle')}
         </h2>
 
-        <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1">
-          <span className="text-[11px] font-bold text-[#12372A]">01</span>
+        <div className="bg-white rounded-2xl p-3.5 border border-emerald-950/10 shadow-sm space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded-full bg-lime-100 text-[11px] font-bold text-[#0F3D2E]">
+            01
+          </span>
           <h3 className="text-sm font-semibold text-gray-900">
             {t(language, 'landingStep1Title')}
           </h3>
           <p className="text-xs text-gray-500">{t(language, 'landingStep1Sub')}</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1">
-          <span className="text-[11px] font-bold text-[#12372A]">02</span>
+        <div className="bg-white rounded-2xl p-3.5 border border-emerald-950/10 shadow-sm space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded-full bg-lime-100 text-[11px] font-bold text-[#0F3D2E]">
+            02
+          </span>
           <h3 className="text-sm font-semibold text-gray-900">
             {t(language, 'landingStep2Title')}
           </h3>
           <p className="text-xs text-gray-500">{t(language, 'landingStep2Sub')}</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1">
-          <span className="text-[11px] font-bold text-[#12372A]">03</span>
+        <div className="bg-white rounded-2xl p-3.5 border border-emerald-950/10 shadow-sm space-y-1">
+          <span className="inline-block px-2 py-0.5 rounded-full bg-lime-100 text-[11px] font-bold text-[#0F3D2E]">
+            03
+          </span>
           <h3 className="text-sm font-semibold text-gray-900">
             {t(language, 'landingStep3Title')}
           </h3>

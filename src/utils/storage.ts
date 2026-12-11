@@ -23,6 +23,7 @@ const KEYS = {
   PEST_STATUSES: 'yakuadapt_pest_statuses_v1',
   WHATSAPP_PREFS: 'yakuadapt_whatsapp_prefs_v1',
   TRAININGS_DONE: 'yakuadapt_trainings_done_v1',
+  IRRIGATION_STEPS: 'yakuadapt_irrigation_steps_v1',
   FINANCE: 'yakuadapt_finance_v1',
   LANGUAGE: 'yakuadapt_language_v1',
 };
@@ -224,6 +225,14 @@ export function loadCompletedTrainings(): Record<string, boolean> {
 
 export function saveCompletedTrainings(done: Record<string, boolean>): void {
   safeWrite(KEYS.TRAININGS_DONE, done);
+}
+
+export function loadIrrigationStepsDone(): Record<number, boolean> {
+  return safeRead<Record<number, boolean>>(KEYS.IRRIGATION_STEPS, {});
+}
+
+export function saveIrrigationStepsDone(done: Record<number, boolean>): void {
+  safeWrite(KEYS.IRRIGATION_STEPS, done);
 }
 
 export interface FinanceData {

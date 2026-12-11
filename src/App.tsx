@@ -35,6 +35,7 @@ import {
   loadCachedAnalysis,
   loadCompletedTrainings,
   loadFinance,
+  loadIrrigationStepsDone,
   loadLanguage,
   loadLastScreen,
   loadPestStatuses,
@@ -45,6 +46,7 @@ import {
   saveCachedAnalysis,
   saveCompletedTrainings,
   saveFinance,
+  saveIrrigationStepsDone,
   saveLanguage,
   saveLastScreen,
   savePestStatuses,
@@ -74,6 +76,9 @@ export function App() {
         Array.isArray(cached.pestsGuide) && cached.pestsGuide.length > 0
           ? cached.pestsGuide
           : fb.pestsGuide,
+      irrigationPlan: cached.irrigationPlan?.recommendedMethod
+        ? cached.irrigationPlan
+        : fb.irrigationPlan,
     };
   });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -90,6 +95,9 @@ export function App() {
   );
   const [completedTrainings, setCompletedTrainings] = useState<Record<string, boolean>>(
     () => loadCompletedTrainings()
+  );
+  const [irrigationStepsDone, setIrrigationStepsDone] = useState<Record<number, boolean>>(
+    () => loadIrrigationStepsDone()
   );
   const [finance, setFinance] = useState<FinanceData>(() => loadFinance());
 
@@ -108,7 +116,12 @@ export function App() {
 
       if (!forceAi) {
         const cached = loadCachedAnalysis(targetProfile, targetLang);
-        if (cached && Array.isArray(cached.pestsGuide) && cached.pestsGuide.length > 0) {
+        if (
+          cached &&
+          Array.isArray(cached.pestsGuide) &&
+          cached.pestsGuide.length > 0 &&
+          cached.irrigationPlan?.recommendedMethod
+        ) {
           if (reqId === requestIdRef.current && targetLang === currentLangRef.current) {
             setAnalysis(cached);
             setIsAnalyzing(false);
@@ -197,6 +210,12 @@ export function App() {
     saveCompletedTrainings(next);
   };
 
+  const handleToggleIrrigationStep = (idx: number) => {
+    const next = { ...irrigationStepsDone, [idx]: !irrigationStepsDone[idx] };
+    setIrrigationStepsDone(next);
+    saveIrrigationStepsDone(next);
+  };
+
   const handleUpdateFinance = (data: FinanceData) => {
     setFinance(data);
     saveFinance(data);
@@ -264,6 +283,7 @@ export function App() {
           language={language}
           onStatusChange={handleActionStatusChange}
           onRegenerate={() => void runWeatherAndAi(profile, true, language)}
+          onNavigate={handleNavigate}
         />
       )}
       {screen === 'more' && (
@@ -300,8 +320,10 @@ export function App() {
           profile={profile}
           analysis={analysis}
           completedMap={completedTrainings}
+          irrigationStepsDone={irrigationStepsDone}
           language={language}
           onToggleCompleted={handleToggleTraining}
+          onToggleIrrigationStep={handleToggleIrrigationStep}
         />
       )}
       {screen === 'market' && <MarketScreen profile={profile} language={language} />}

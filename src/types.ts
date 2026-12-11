@@ -118,6 +118,27 @@ export interface AdaptationAction {
   technicalSource: string;
   estimatedWaterSavedLiters?: number;
   impactSummary?: string;
+  howToApplySteps?: string[];
+}
+
+export interface OptimalIrrigationPlan {
+  currentMethod: string;
+  recommendedMethod: string;
+  headline: string;
+  whyOptimal: string;
+  savings: {
+    waterLitersPerWeek: number;
+    waterPercentLabel: string;
+    timeHoursPerWeek: string;
+    moneySolesPerMonth: string;
+  };
+  estimatedInvestment: string;
+  requiredMaterials: string[];
+  implementationSteps: string[];
+  trainingGuideTitle: string;
+  trainingGuideIntro: string;
+  localZoneNotes: string;
+  technicalSource: string;
 }
 
 export type PestSolutionCategory = 'Natural' | 'Química';
@@ -172,6 +193,7 @@ export interface AiAnalysis {
   };
   trainingHighlights: TrainingItem[];
   pestsGuide: PestGuideItem[];
+  irrigationPlan: OptimalIrrigationPlan;
 }
 
 export interface WhatsappPrefs {

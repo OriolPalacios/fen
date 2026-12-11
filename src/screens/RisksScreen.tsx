@@ -96,7 +96,7 @@ export const RisksScreen: React.FC<RisksScreenProps> = ({
       </div>
 
       {/* Detailed Risk Card */}
-      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3.5">
+      <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-3.5">
         <span
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${styles.badge}`}
         >
@@ -111,11 +111,11 @@ export const RisksScreen: React.FC<RisksScreenProps> = ({
           </p>
         </div>
 
-        <div className="bg-[#E4F4EA] rounded-2xl p-3.5 space-y-1">
-          <p className="text-xs font-bold text-[#12372A]">
+        <div className="bg-lime-50 border border-lime-200/90 rounded-2xl p-3.5 space-y-1">
+          <p className="text-xs font-bold text-[#0F3D2E]">
             {t(language, 'recommendedAction')}
           </p>
-          <p className="text-[13px] text-[#12372A]/95 leading-relaxed">
+          <p className="text-[13px] text-[#0F3D2E]/90 leading-relaxed">
             {selectedRisk.recommendedAction}
           </p>
         </div>

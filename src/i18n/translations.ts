@@ -254,6 +254,22 @@ export const TRANSLATIONS = {
     actionEstimatedWater: 'Ahorro estimado: ~{liters} L de agua',
     actionCompletedImpact: 'Completada · Ahorraste aprox. {liters} L de agua',
     actionCompletedImpactGeneric: 'Completada · Impacto aplicado en tu parcela',
+
+    // Optimal Irrigation & Step-by-step Guides
+    optimalIrrigationTag: 'RIEGO ÓPTIMO PERSONALIZADO',
+    currentVsOptimal: 'Actual: {current} → Óptimo: {optimal}',
+    savingsWater: 'Ahorro de agua',
+    savingsTime: 'Tiempo',
+    savingsMoney: 'Dinero',
+    howToApplyTitle: 'Cómo aplicarlo paso a paso',
+    showHowToApply: 'Ver proceso paso a paso',
+    hideHowToApply: 'Ocultar proceso',
+    materialsNeeded: 'Materiales necesarios',
+    refInvestment: 'Inversión referencial',
+    openTrainingGuide: 'Ver guía completa en Capacitaciones',
+    trainingIrrigationBadge: 'GUÍA PERSONALIZADA DE RIEGO',
+    trainingZoneNote: 'Adaptado a tu zona y suelo',
+    stepsProgress: '{done} de {total} pasos completados',
   },
   qu: {
     // Header & Nav (Runasimi · Quechua Cusqueño)
@@ -508,6 +524,22 @@ export const TRANSLATIONS = {
     actionEstimatedWater: 'Waqaychana yaku: ~{liters} L',
     actionCompletedImpact: 'Tukusqa · {liters} L yakuta waqaycharqanki',
     actionCompletedImpactGeneric: 'Tukusqa · Chakraykipi rurasqa',
+
+    // Optimal Irrigation & Step-by-step Guides
+    optimalIrrigationTag: 'ALLIN QARPAY QAMPAQ',
+    currentVsOptimal: 'Kunan: {current} → Allin: {optimal}',
+    savingsWater: 'Yaku waqaychay',
+    savingsTime: 'Pacha',
+    savingsMoney: 'Qullqi',
+    howToApplyTitle: 'Imayna ruranapaq (paso a paso)',
+    showHowToApply: 'Imayna ruranata qhaway',
+    hideHowToApply: 'Pakay',
+    materialsNeeded: 'Imakuna munakun',
+    refInvestment: 'Chanin tupusqa',
+    openTrainingGuide: 'Yachachikuykunapi llapanta qhaway',
+    trainingIrrigationBadge: 'QARPAY YACHACHIKUY QAMPAQ',
+    trainingZoneNote: 'Llaqtaykiman, allpaykiman tupachisqa',
+    stepsProgress: '{done} / {total} ruraykuna tukusqa',
   },
 } as const;
 

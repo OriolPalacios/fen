@@ -3,11 +3,142 @@ import type {
   CropAreaUnit,
   Language,
   MypeProfile,
+  OptimalIrrigationPlan,
   PestGuideItem,
   VulnerabilityKey,
   WeatherData,
   WhatsappPrefs,
 } from '../types';
+
+function buildDefaultIrrigationPlan(
+  profile: MypeProfile,
+  weather: WeatherData,
+  language: Language
+): OptimalIrrigationPlan {
+  const currentSystem = profile.irrigationSystem?.trim() || 'Por confirmar';
+  const sysLower = currentSystem.toLowerCase();
+  const crop = profile.cropType || 'cultivo principal';
+  const soil = profile.soilType || 'suelo declarado';
+  const areaSqm = parseAreaToSquareMeters(profile);
+  const zone = [profile.district, profile.province, 'Cusco']
+    .filter((v) => v && v !== 'Sin dato')
+    .join(', ');
+
+  const isGravityOrManual =
+    sysLower.includes('gravedad') ||
+    sysLower.includes('surco') ||
+    sysLower.includes('manual') ||
+    sysLower.includes('inundación');
+  const isSprinkler = sysLower.includes('aspers');
+
+  const waterSavedLiters = Math.max(
+    180,
+    Math.round(areaSqm * (isGravityOrManual ? 1.1 : isSprinkler ? 0.8 : 0.45))
+  );
+  const waterPct = isGravityOrManual ? '~45 - 50 %' : isSprinkler ? '~35 %' : '~25 %';
+  const timeSaved = isGravityOrManual ? '4 - 6 h/sem' : isSprinkler ? '2.5 h/sem' : '1.5 h/sem';
+  const moneySaved = `S/ ${Math.max(70, Math.round(areaSqm * (isGravityOrManual ? 0.35 : 0.2))).toLocaleString('es-PE')}/mes`;
+  const investment = isGravityOrManual
+    ? `S/ ${Math.max(350, Math.round(areaSqm * 1.4)).toLocaleString('es-PE')} - S/ ${Math.max(550, Math.round(areaSqm * 2.1)).toLocaleString('es-PE')}`
+    : 'S/ 60 - S/ 180 (accesorios y mulch)';
+
+  if (language === 'qu') {
+    const recommendedMethod = isGravityOrManual
+      ? `Goteo qarpayman tikray (${crop}paq)`
+      : isSprinkler
+        ? `Goteo + mulch qatay (${crop}paq)`
+        : `Pisi-pisimanta goteo qarpay + t’aqa kamachiy`;
+
+    return {
+      currentMethod: currentSystem,
+      recommendedMethod,
+      headline: isGravityOrManual
+        ? `${currentSystem} nisqamanta Goteo qarpayman tikray`
+        : `${currentSystem} qarpayniykita allinchay`,
+      whyOptimal: `${zone} llaqtapi ${soil} allpapaq, ${crop} (${areaSqm} m²) chakraykiqa yakuta saphinmanlla chayanan, ama usuchispa.`,
+      savings: {
+        waterLitersPerWeek: waterSavedLiters,
+        waterPercentLabel: waterPct,
+        timeHoursPerWeek: timeSaved,
+        moneySolesPerMonth: moneySaved,
+      },
+      estimatedInvestment: investment,
+      requiredMaterials: [
+        'Manguera matriz 1" utaq 3/4" (PE)',
+        'Cinta de goteo (goteros cada 20 cm)',
+        'Filtro de malla (120 mesh) ama k’isunanpaq',
+        'Llave de paso, conectores, tapones ima',
+        'Ch’aki ichhu utaq plástico mulch',
+      ],
+      implementationSteps: [
+        `Chakraykita (${areaSqm} m²) t’aqakunapi rakiypas (${crop} surcokunata tupuy).`,
+        'Yaku yaykunanpi filtro de mallata llave de pasotawan churay.',
+        'Manguera matrizta churaspa sapa surcoman cinta de goteota watay.',
+        'Llave kicharispa goterokuna allinta sut’usqanta qhaway (manaraq mulchtapas churaspa).',
+        '15-20 minutolla pisi-pisimanta qarpay (06:00-08:30 h), manaraq qarpachkaspa yaku hamunanta takyachispa.',
+      ],
+      trainingGuideTitle: `${crop}paq Goteo Qarpay Yachachikuy (${zone})`,
+      trainingGuideIntro: `${zone} llaqtapa pachaman (${weather.current.temp}°C, ${soil} allpa) tupachisqa ñan.`,
+      localZoneNotes: `Qusqupi (${zone}) tuta chiri kaptin, tutamanta qarpayqa allpata mana qasachinchu, yaku ch’akiytapas pisiyachin.`,
+      technicalSource: 'FAO · INIA · GORE Cusco',
+    };
+  }
+
+  const recommendedMethod = isGravityOrManual
+    ? `Tecnificar a Riego por Goteo localizado para ${crop}`
+    : isSprinkler
+      ? `Migrar a Goteo bajo acolchado (mulch) para ${crop}`
+      : `Goteo por pulsos cortos + sectorización y mulch`;
+
+  return {
+    currentMethod: currentSystem,
+    recommendedMethod,
+    headline: isGravityOrManual
+      ? `Pasa de riego por ${currentSystem.toLowerCase()} a Goteo localizado`
+      : `Optimiza tu riego por ${currentSystem.toLowerCase()} con pulsos cortos`,
+    whyOptimal: isGravityOrManual
+      ? `El riego por ${currentSystem.toLowerCase()} pierde hasta la mitad del agua por infiltración y evaporación en suelo ${soil}. El goteo lleva el agua directo a la raíz de tu ${crop} (${areaSqm} m²), protege los frutos de pudrición y multiplica la eficiencia.`
+      : `En suelo ${soil} y clima de ${zone} (${weather.current.temp}°C), dividir tu turno en pulsos cortos con acolchado evita percolación profunda y reduce la evaporación directa.`,
+    savings: {
+      waterLitersPerWeek: waterSavedLiters,
+      waterPercentLabel: waterPct,
+      timeHoursPerWeek: timeSaved,
+      moneySolesPerMonth: moneySaved,
+    },
+    estimatedInvestment: investment,
+    requiredMaterials: isGravityOrManual
+      ? [
+          'Manguera matriz PE (3/4" o 1")',
+          'Cintas de goteo (goteros cada 20 cm para surcos)',
+          'Filtro de malla 120 mesh (evita taponamientos)',
+          'Llave de paso, conectores iniciales y tapones',
+          'Rastrojo seco o plástico mulch para camellones',
+        ]
+      : [
+          'Filtro de malla 120 mesh limpio + manómetro simple',
+          'Llaves de paso por sector para dividir turnos',
+          'Rastrojo seco o plástico mulch sobre camellones',
+        ],
+    implementationSteps: isGravityOrManual
+      ? [
+          `Mide los surcos o camas de tu ${crop} (${areaSqm} m²) y divide en 2 sectores si el caudal comunitario es bajo.`,
+          'Instala una llave de paso y un filtro de malla 120 mesh en la entrada principal de agua (desde tu toma o tanque).',
+          'Tiende la manguera matriz en la cabecera de las camas y conecta una cinta de goteo por hilera con goteros cada 20 cm.',
+          'Purga las puntas abriendo 2 minutos antes de poner los tapones finales y verifica que todos los goteros goteen parejo.',
+          'Coloca mulch alrededor del cultivo y riega en pulsos cortos de 15-20 minutos temprano (06:00-08:30 h) solo cuando confirmes disponibilidad en tu turno.',
+        ]
+      : [
+          'Divide tu área en 2 o 3 sectores con llaves de paso para mantener buena presión en cada línea.',
+          'Limpia el filtro de malla antes de cada turno comunitario y purga el final de las cintas.',
+          'Fracciona el riego en 2 pulsos cortos de 15-20 min en vez de un riego largo para que el suelo absorba sin drenar.',
+          'Coloca mulch sobre los camellones para conservar la humedad hasta el siguiente turno.',
+        ],
+    trainingGuideTitle: `Guía práctica: Riego tecnificado para ${crop} en ${zone}`,
+    trainingGuideIntro: `Paso a paso adaptado a tu zona (${zone}), suelo ${soil} y clima actual (${weather.current.temp}°C, ${weather.current.humidity}% humedad).`,
+    localZoneNotes: `En ${zone}, regar entre 06:00 y 08:30 h evita la evaporación del mediodía y reduce el riesgo de hongos nocturnos dentro de ${profile.infrastructure || 'la parcela'}.`,
+    technicalSource: 'FAO · INIA · MIDAGRI · GORE Cusco',
+  };
+}
 
 function buildDefaultPestsGuide(
   profile: MypeProfile,
@@ -547,6 +678,7 @@ export function generateLocalFallbackAnalysis(
   const pulseWaterSaved = Math.max(80, Math.round(areaSqm * (totalRainNext3 >= 3 ? 0.55 : 0.35)));
   const mulchWaterSaved = Math.max(60, Math.round(areaSqm * 0.25));
   const pestsGuide = buildDefaultPestsGuide(profile, weather, language);
+  const irrigationPlan = buildDefaultIrrigationPlan(profile, weather, language);
 
   const isDry = totalRainNext3 < 2;
   const isHot = maxTemp7 >= 22;
@@ -646,6 +778,11 @@ export function generateLocalFallbackAnalysis(
           technicalSource: 'FAO · GORE Cusco (qarpay kamachiy)',
           estimatedWaterSavedLiters: pulseWaterSaved,
           impactSummary: `${pulseWaterSaved} L yakuta waqaychanki pisi-pisimanta qarpaspa.`,
+          howToApplySteps: [
+            `Yaku huñunakuywan (${profile.waterSource}) rimanakuy hayk’a yaku chayamunanta yachanaykipaq.`,
+            'Filtro de mallata pichay hinaspa goterokunata qhaway.',
+            '15-20 minutolla pisi-pisimanta qarpay, allpa 10 cm ukhuta llamispa.',
+          ],
         },
         {
           id: 'act-2',
@@ -660,6 +797,11 @@ export function generateLocalFallbackAnalysis(
           technicalSource: 'INIA · SENAMHI · FAO',
           estimatedWaterSavedLiters: mulchWaterSaved,
           impactSummary: `${mulchWaterSaved} L yakuta waqaychanki allpa ama ch’akinanpaq.`,
+          howToApplySteps: [
+            `10:00 pachapi ${infra} punkukunata kichay wayrananpaq.`,
+            `${crop} sikinkunaman ch’aki ichhuta (mulch) mast’ay.`,
+            '16:30 pachapi wisq’ay tuta qasamanta hark’anapaq.',
+          ],
         },
         {
           id: 'act-3',
@@ -678,6 +820,11 @@ export function generateLocalFallbackAnalysis(
           technicalSource: 'SENASA · MIDAGRI',
           estimatedWaterSavedLiters: 0,
           impactSummary: `${crop} puquyniykita waqaychan khuru-kurukunamanta.`,
+          howToApplySteps: [
+            'Tutamanta (06:00-08:30 h) pisi wayrapi raphikuna ukhunta qhaway.',
+            'Etiqueta oficial nisqallata qatiy (mana musuq dosis ruwaspa).',
+            'Manaraq pallachkaspa p’unchawkunata yupay.',
+          ],
         },
       ],
       whatsappPreview: `Allillanchu, ${company}. Qusqu pacha: max ${maxTemp7}°C, min ${minTemp7}°C, wayra ${weather.current.windSpeed} km/h, para ${totalRainNext3.toFixed(1)} mm. ${crop} (${area}, ${soil}) chakraykipaq qarpayta (${schedule}) takyachiy hinaspa tutamanta hampiy.`,
@@ -721,6 +868,7 @@ export function generateLocalFallbackAnalysis(
         },
       ],
       pestsGuide,
+      irrigationPlan,
     };
   }
 
@@ -810,6 +958,11 @@ export function generateLocalFallbackAnalysis(
         technicalSource: 'FAO · GORE Cusco',
         estimatedWaterSavedLiters: pulseWaterSaved,
         impactSummary: `Ahorra aprox. ${pulseWaterSaved} L/semana evitando percolación en suelo ${soil}.`,
+        howToApplySteps: [
+          `Confirma un día antes con tu asociación (${profile.waterSource || 'junta'}) el horario y caudal real del turno.`,
+          'Limpia el filtro o malla de entrada y revisa que no haya mangueras o goteros tapados.',
+          `Solo con agua confirmada, riega en 2 pulsos cortos (15-20 min) en suelo ${soil} y verifica humedad a 10 cm al tacto.`,
+        ],
       },
       {
         id: 'act-2',
@@ -824,6 +977,11 @@ export function generateLocalFallbackAnalysis(
         technicalSource: 'INIA · SENAMHI · FAO',
         estimatedWaterSavedLiters: mulchWaterSaved,
         impactSummary: `Conserva aprox. ${mulchWaterSaved} L/semana reduciendo evaporación directa.`,
+        howToApplySteps: [
+          `Abre las cortinas laterales de ${infra} a las 10:00 h cuando suba el calor y ciérralas a las 16:30 h.`,
+          `Cubre la base de las hileras de ${crop} con 3-5 cm de paja seca o plástico mulch sin tapar el cuello de la planta.`,
+          'Comprueba que el suelo bajo el mulch se mantenga fresco entre turnos.',
+        ],
       },
       {
         id: 'act-3',
@@ -846,6 +1004,11 @@ export function generateLocalFallbackAnalysis(
         technicalSource: 'SENASA · MIDAGRI',
         estimatedWaterSavedLiters: 0,
         impactSummary: `Protege la calidad comercializable de ${crop} evitando pérdidas por plagas.`,
+        howToApplySteps: [
+          `Revisa el envés de 10 hojas al azar en ${crop} antes de aplicar cualquier insumo.`,
+          'Aplica únicamente entre 06:00 y 08:30 h con viento < 12 km/h y sin lluvia en las siguientes 6 horas.',
+          'Sigue estrictamente la etiqueta oficial del producto (sin improvisar dosis) y respeta los días de carencia antes de cosecha.',
+        ],
       },
     ],
     whatsappPreview: `Hola, ${company}. Clima Cusco: máx ${maxTemp7}°C, mín ${minTemp7}°C, viento ${weather.current.windSpeed} km/h y ${totalRainNext3.toFixed(1)} mm en 72 h. Para tu ${crop} (${area}, suelo ${soil}), confirma tu turno (${schedule})${
@@ -891,5 +1054,6 @@ export function generateLocalFallbackAnalysis(
       },
     ],
     pestsGuide,
+    irrigationPlan,
   };
 }

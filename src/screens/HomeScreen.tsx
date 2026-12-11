@@ -111,13 +111,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
 
       {/* Hero Alert Card */}
-      <div className="bg-gradient-to-br from-[#0F3D2E] via-[#15573F] to-[#1E7252] text-white rounded-3xl p-4.5 space-y-3.5 shadow-md">
+      <div className="bg-gradient-to-br from-[#0B2E22] via-[#104734] to-[#166534] text-white rounded-3xl p-4.5 space-y-3.5 shadow-lg ring-1 ring-lime-400/25">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-red-700 text-[11px] font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
             {t(language, 'riskPrefix')} {translateRiskLevel(language, analysis.heroAlert.riskLevel).toLowerCase()}
           </span>
-          <span className="text-[10px] font-semibold tracking-wider text-emerald-200 uppercase">
+          <span className="text-[10px] font-bold tracking-wider text-lime-300 uppercase">
             {analysis.heroAlert.category}
           </span>
         </div>
@@ -133,7 +133,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('plan')}
-            className="py-2.5 px-3 rounded-xl bg-white text-[#12372A] font-semibold text-xs hover:bg-gray-100 transition-colors cursor-pointer"
+            className="py-2.5 px-3 rounded-xl bg-[#A3E635] text-[#0A261D] font-bold text-xs hover:bg-[#bef264] transition-colors cursor-pointer shadow-sm"
           >
             {t(language, 'openMyPlan')}
           </button>
@@ -148,7 +148,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* Acciones importantes recomendadas hoy */}
-      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3">
+      <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-gray-900">
@@ -178,7 +178,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-[#12372A] to-emerald-500 rounded-full transition-all"
+            className="h-full bg-gradient-to-r from-[#15803D] via-[#22C55E] to-[#84CC16] rounded-full transition-all"
             style={{
               width: `${totalActions > 0 ? Math.round((completedCount / totalActions) * 100) : 0}%`,
             }}
@@ -211,7 +211,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* Weather Summary Card */}
-      <div className="bg-gradient-to-br from-sky-50/90 via-white to-emerald-50/50 rounded-3xl p-4 border border-sky-100 space-y-3">
+      <div className="bg-gradient-to-br from-sky-50 via-white to-lime-50/70 rounded-3xl p-4 border border-sky-200/70 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
             <CloudSun className="w-4 h-4 text-[#12372A]" />
@@ -251,7 +251,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* 7-day Forecast */}
-      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-2.5">
+      <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-2.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold text-gray-900">
             {t(language, 'forecast7Days')}
