@@ -23,7 +23,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   return (
     <div className="space-y-4">
       {/* Hero Card */}
-      <div className="bg-[#12372A] text-white rounded-3xl p-5 space-y-4 shadow-sm">
+      <div className="bg-gradient-to-br from-[#0F3D2E] via-[#15573F] to-[#1E7252] text-white rounded-3xl p-5 space-y-4 shadow-md">
         <p className="text-[10px] font-semibold tracking-widest uppercase text-emerald-200/90">
           {t(language, 'landingTag')}
         </p>

@@ -3,13 +3,24 @@ import {
   DEFAULT_WHATSAPP_PREFS,
   getProfileSignature,
 } from '../data/defaults';
-import type { ActionStatus, AiAnalysis, Language, MypeProfile, WhatsappPrefs } from '../types';
+import type {
+  ActionStatus,
+  AiAnalysis,
+  Language,
+  MypeProfile,
+  PestSolutionStatus,
+  ScreenId,
+  WhatsappPrefs,
+} from '../types';
 
 const KEYS = {
   PROFILE: 'yakuadapt_profile_v1',
   REGISTERED: 'yakuadapt_registered_v1',
+  SCREEN: 'yakuadapt_screen_v1',
+  REGISTER_DRAFT: 'yakuadapt_register_draft_v1',
   ANALYSIS: 'yakuadapt_ai_analysis_v1',
   ACTION_STATUSES: 'yakuadapt_action_statuses_v1',
+  PEST_STATUSES: 'yakuadapt_pest_statuses_v1',
   WHATSAPP_PREFS: 'yakuadapt_whatsapp_prefs_v1',
   TRAININGS_DONE: 'yakuadapt_trainings_done_v1',
   FINANCE: 'yakuadapt_finance_v1',
@@ -132,12 +143,71 @@ export function saveLanguage(lang: Language): void {
   safeWrite(KEYS.LANGUAGE, lang);
 }
 
+const VALID_SCREENS: ScreenId[] = [
+  'landing',
+  'register',
+  'home',
+  'climate',
+  'risks',
+  'plan',
+  'more',
+  'profile',
+  'pests',
+  'production',
+  'simulator',
+  'business',
+  'training',
+  'market',
+  'whatsapp',
+];
+
+export function loadLastScreen(fallback: ScreenId): ScreenId {
+  const stored = safeRead<string | null>(KEYS.SCREEN, null);
+  if (stored && VALID_SCREENS.includes(stored as ScreenId)) {
+    return stored as ScreenId;
+  }
+  return fallback;
+}
+
+export function saveLastScreen(screen: ScreenId): void {
+  safeWrite(KEYS.SCREEN, screen);
+}
+
+export interface RegisterDraft {
+  step: 1 | 2 | 3 | 4 | 5;
+  form: MypeProfile;
+}
+
+export function loadRegisterDraft(): RegisterDraft | null {
+  return safeRead<RegisterDraft | null>(KEYS.REGISTER_DRAFT, null);
+}
+
+export function saveRegisterDraft(draft: RegisterDraft): void {
+  safeWrite(KEYS.REGISTER_DRAFT, draft);
+}
+
+export function clearRegisterDraft(): void {
+  try {
+    localStorage.removeItem(KEYS.REGISTER_DRAFT);
+  } catch {
+    // ignore
+  }
+}
+
 export function loadActionStatuses(): Record<string, ActionStatus> {
   return safeRead<Record<string, ActionStatus>>(KEYS.ACTION_STATUSES, {});
 }
 
 export function saveActionStatuses(statuses: Record<string, ActionStatus>): void {
   safeWrite(KEYS.ACTION_STATUSES, statuses);
+}
+
+export function loadPestStatuses(): Record<string, PestSolutionStatus> {
+  return safeRead<Record<string, PestSolutionStatus>>(KEYS.PEST_STATUSES, {});
+}
+
+export function savePestStatuses(statuses: Record<string, PestSolutionStatus>): void {
+  safeWrite(KEYS.PEST_STATUSES, statuses);
 }
 
 export function loadWhatsappPrefs(): WhatsappPrefs {

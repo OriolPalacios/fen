@@ -7,6 +7,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { MarketScreen } from './screens/MarketScreen';
 import { MoreScreen } from './screens/MoreScreen';
+import { PestsScreen } from './screens/PestsScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { ProductionScreen } from './screens/ProductionScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -22,17 +23,21 @@ import type {
   AiAnalysis,
   Language,
   MypeProfile,
+  PestSolutionStatus,
   ScreenId,
   WeatherData,
   WhatsappPrefs,
 } from './types';
 import {
   clearCachedAnalysis,
+  clearRegisterDraft,
   loadActionStatuses,
   loadCachedAnalysis,
   loadCompletedTrainings,
   loadFinance,
   loadLanguage,
+  loadLastScreen,
+  loadPestStatuses,
   loadProfile,
   loadRegistered,
   loadWhatsappPrefs,
@@ -41,6 +46,8 @@ import {
   saveCompletedTrainings,
   saveFinance,
   saveLanguage,
+  saveLastScreen,
+  savePestStatuses,
   saveProfile,
   saveRegistered,
   saveWhatsappPrefs,
@@ -51,19 +58,32 @@ export function App() {
   const [language, setLanguage] = useState<Language>(() => loadLanguage());
   const [profile, setProfile] = useState<MypeProfile>(() => loadProfile());
   const [screen, setScreen] = useState<ScreenId>(() =>
-    loadRegistered() ? 'home' : 'landing'
+    loadLastScreen(loadRegistered() ? 'home' : 'landing')
   );
   const [weather, setWeather] = useState<WeatherData>(FALLBACK_WEATHER);
   const [analysis, setAnalysis] = useState<AiAnalysis>(() => {
     const p = loadProfile();
     const lang = loadLanguage();
-    return loadCachedAnalysis(p, lang) ?? generateLocalFallbackAnalysis(p, FALLBACK_WEATHER, lang);
+    const cached = loadCachedAnalysis(p, lang);
+    const fb = generateLocalFallbackAnalysis(p, FALLBACK_WEATHER, lang);
+    if (!cached) return fb;
+    return {
+      ...fb,
+      ...cached,
+      pestsGuide:
+        Array.isArray(cached.pestsGuide) && cached.pestsGuide.length > 0
+          ? cached.pestsGuide
+          : fb.pestsGuide,
+    };
   });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiWarning, setAiWarning] = useState<string | undefined>(undefined);
 
   const [actionStatuses, setActionStatuses] = useState<Record<string, ActionStatus>>(() =>
     loadActionStatuses()
+  );
+  const [pestStatuses, setPestStatuses] = useState<Record<string, PestSolutionStatus>>(
+    () => loadPestStatuses()
   );
   const [whatsappPrefs, setWhatsappPrefs] = useState<WhatsappPrefs>(() =>
     loadWhatsappPrefs()
@@ -88,7 +108,7 @@ export function App() {
 
       if (!forceAi) {
         const cached = loadCachedAnalysis(targetProfile, targetLang);
-        if (cached) {
+        if (cached && Array.isArray(cached.pestsGuide) && cached.pestsGuide.length > 0) {
           if (reqId === requestIdRef.current && targetLang === currentLangRef.current) {
             setAnalysis(cached);
             setIsAnalyzing(false);
@@ -139,12 +159,18 @@ export function App() {
     }
   };
 
+  const handleNavigate = useCallback((nextScreen: ScreenId) => {
+    setScreen(nextScreen);
+    saveLastScreen(nextScreen);
+  }, []);
+
   const handleCompleteRegister = (newProfile: MypeProfile) => {
     setProfile(newProfile);
     saveProfile(newProfile);
     saveRegistered(true);
+    clearRegisterDraft();
     clearCachedAnalysis();
-    setScreen('home');
+    handleNavigate('home');
     void runWeatherAndAi(newProfile, true, language);
   };
 
@@ -152,6 +178,12 @@ export function App() {
     const next = { ...actionStatuses, [actionId]: status };
     setActionStatuses(next);
     saveActionStatuses(next);
+  };
+
+  const handlePestStatusChange = (solutionId: string, status: PestSolutionStatus) => {
+    const next = { ...pestStatuses, [solutionId]: status };
+    setPestStatuses(next);
+    savePestStatuses(next);
   };
 
   const handleUpdateWhatsappPrefs = (prefs: WhatsappPrefs) => {
@@ -173,7 +205,7 @@ export function App() {
   return (
     <AppShell
       screen={screen}
-      onNavigate={setScreen}
+      onNavigate={handleNavigate}
       aiSource={analysis.source}
       isAnalyzing={isAnalyzing}
       onRefreshAi={() => void runWeatherAndAi(profile, true, language)}
@@ -185,7 +217,7 @@ export function App() {
           profile={profile}
           analysis={analysis}
           language={language}
-          onNavigate={setScreen}
+          onNavigate={handleNavigate}
         />
       )}
       {screen === 'register' && (
@@ -203,7 +235,7 @@ export function App() {
           actionStatuses={actionStatuses}
           aiWarning={aiWarning}
           language={language}
-          onNavigate={setScreen}
+          onNavigate={handleNavigate}
         />
       )}
       {screen === 'climate' && (
@@ -212,7 +244,7 @@ export function App() {
           weather={weather}
           analysis={analysis}
           language={language}
-          onNavigate={setScreen}
+          onNavigate={handleNavigate}
         />
       )}
       {screen === 'risks' && (
@@ -220,7 +252,7 @@ export function App() {
           profile={profile}
           analysis={analysis}
           language={language}
-          onNavigate={setScreen}
+          onNavigate={handleNavigate}
         />
       )}
       {screen === 'plan' && (
@@ -235,10 +267,20 @@ export function App() {
         />
       )}
       {screen === 'more' && (
-        <MoreScreen profile={profile} language={language} onNavigate={setScreen} />
+        <MoreScreen profile={profile} language={language} onNavigate={handleNavigate} />
       )}
       {screen === 'profile' && (
-        <ProfileScreen profile={profile} language={language} onNavigate={setScreen} />
+        <ProfileScreen profile={profile} language={language} onNavigate={handleNavigate} />
+      )}
+      {screen === 'pests' && (
+        <PestsScreen
+          profile={profile}
+          weather={weather}
+          analysis={analysis}
+          pestStatuses={pestStatuses}
+          language={language}
+          onStatusChange={handlePestStatusChange}
+        />
       )}
       {screen === 'simulator' && (
         <SimulatorScreen profile={profile} analysis={analysis} language={language} />
@@ -270,7 +312,7 @@ export function App() {
           prefs={whatsappPrefs}
           language={language}
           onUpdatePrefs={handleUpdateWhatsappPrefs}
-          onNavigate={setScreen}
+          onNavigate={handleNavigate}
         />
       )}
     </AppShell>

@@ -8,6 +8,7 @@ import type {
   AiAnalysis,
   Language,
   MypeProfile,
+  PestGuideItem,
   WeatherData,
 } from '../types';
 
@@ -25,6 +26,7 @@ const AI_ANALYSIS_SCHEMA = {
     'whatsappPreview',
     'simulatorAdvice',
     'trainingHighlights',
+    'pestsGuide',
   ],
   properties: {
     heroAlert: {
@@ -99,6 +101,8 @@ const AI_ANALYSIS_SCHEMA = {
           cost: { type: 'STRING' },
           feasibility: { type: 'STRING' },
           technicalSource: { type: 'STRING' },
+          estimatedWaterSavedLiters: { type: 'INTEGER' },
+          impactSummary: { type: 'STRING' },
         },
       },
     },
@@ -124,6 +128,49 @@ const AI_ANALYSIS_SCHEMA = {
           duration: { type: 'STRING' },
           reason: { type: 'STRING' },
           priorityLabel: { type: 'STRING' },
+        },
+      },
+    },
+    pestsGuide: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        required: ['id', 'name', 'riskLevel', 'symptoms', 'climateTrigger', 'solutions'],
+        properties: {
+          id: { type: 'STRING' },
+          name: { type: 'STRING' },
+          riskLevel: {
+            type: 'STRING',
+            enum: ['Alto', 'Moderado', 'Bajo', 'Información insuficiente'],
+          },
+          symptoms: { type: 'STRING' },
+          climateTrigger: { type: 'STRING' },
+          solutions: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              required: [
+                'id',
+                'rank',
+                'name',
+                'category',
+                'chemicalOrActiveType',
+                'whyRecommended',
+                'applicationNote',
+                'technicalSource',
+              ],
+              properties: {
+                id: { type: 'STRING' },
+                rank: { type: 'INTEGER' },
+                name: { type: 'STRING' },
+                category: { type: 'STRING', enum: ['Natural', 'Química'] },
+                chemicalOrActiveType: { type: 'STRING' },
+                whyRecommended: { type: 'STRING' },
+                applicationNote: { type: 'STRING' },
+                technicalSource: { type: 'STRING' },
+              },
+            },
+          },
         },
       },
     },
@@ -179,12 +226,13 @@ ${languageRule}
    - Suelo: "${profile.soilType || 'por confirmar'}"
    - Acceso al agua: "${profile.waterSource}" / "${profile.irrigationSystem}" / "${profile.waterSchedule}" / "${profile.storage}" / "${profile.waterAvailability}"
    - Manejo adicional: "${profile.additionalNotes || 'No especificado'}"
-3. Cada acción en "actions" debe citar al menos una fuente verificada (${VERIFIED_SOURCES.join(', ')}) en "technicalSource".
-4. GUARDIAS DE SEGURIDAD OBLIGATORIAS (CRÍTICO):
+3. Cada acción en "actions" debe citar al menos una fuente verificada (${VERIFIED_SOURCES.join(', ')}) en "technicalSource", e incluir "estimatedWaterSavedLiters" (entero >= 0 realista según el área "${profile.cultivatedArea}" y el clima: ej. si llueve y se reduce riego, o si se usa mulch/pulsos cortos, cuántos litros semanales ahorra; 0 si no aplica ahorro directo de agua) e "impactSummary" (1 línea corta con el beneficio concreto).
+4. En "pestsGuide", genera entre 3 y 4 plagas/enfermedades principales específicas del cultivo "${profile.cropType || 'cultivo principal'}" (ej. para Fresa: Arañita roja, Botrytis/Moho gris, Pulgón, Trips; para Papa: Rancha, Gorgojo, Polilla; etc.) con su "riskLevel" según el clima actual. Para cada plaga, incluye 3 soluciones rankeadas ("rank": 1, 2, 3) mezclando "Natural" y "Química" (especificando el grupo químico / ingrediente activo / modo de acción en "chemicalOrActiveType"). Si el productor declaró manejo orgánico, pon las soluciones "Natural" en los primeros puestos (#1 y #2).
+5. GUARDIAS DE SEGURIDAD OBLIGATORIAS (CRÍTICO):
    - NUNCA recomiendes regar si no hay agua confirmada: si el productor no tiene reservorio propio o tiene disponibilidad intermitente/por confirmar, SIEMPRE indica primero confirmar caudal/disponibilidad del turno antes de regar y prioriza conservar humedad (mulch, ventilación, sectores clave).
-   - NUNCA inventes dosis ni concentraciones numéricas (prohibido inventar ml/L, g/L, cc/mochila, kg/ha) de insecticidas, fungicidas o fertilizantes. Remite siempre a la etiqueta oficial del producto o validación técnica de SENASA/INIA.
-   - Si el productor indica manejo orgánico, no sugieras químicos sintéticos.
-5. Mantén exactamente 6 riesgos en "risks" (Estrés hídrico, Temperaturas elevadas, Heladas, Granizadas, Vulnerabilidad fitosanitaria, Interrupción productiva).`;
+   - NUNCA inventes dosis ni concentraciones numéricas (prohibido inventar ml/L, g/L, cc/mochila, kg/ha) de insecticidas, fungicidas o fertilizantes, ni en "actions" ni en "pestsGuide". Remite siempre a la etiqueta oficial del producto o validación técnica de SENASA/INIA.
+   - Si el productor indica manejo orgánico en sus notas, prioriza alternativas orgánicas y aclara en soluciones químicas que solo aplican si cambia a manejo convencional bajo supervisión técnica.
+6. Mantén exactamente 6 riesgos en "risks" (Estrés hídrico, Temperaturas elevadas, Heladas, Granizadas, Vulnerabilidad fitosanitaria, Interrupción productiva).`;
 }
 
 const DOSE_REGEX =
@@ -253,8 +301,51 @@ function applySafetyGuardrails(
       cost: src.cost || 'Por confirmar',
       feasibility: src.feasibility || 'Viable',
       technicalSource: ensureVerifiedSource(src.technicalSource || 'FAO · GORE Cusco'),
+      estimatedWaterSavedLiters:
+        typeof src.estimatedWaterSavedLiters === 'number' &&
+        Number.isFinite(src.estimatedWaterSavedLiters) &&
+        src.estimatedWaterSavedLiters >= 0
+          ? Math.round(src.estimatedWaterSavedLiters)
+          : fallback.actions[i]?.estimatedWaterSavedLiters ?? 0,
+      impactSummary: sanitizeDoses(
+        src.impactSummary || fallback.actions[i]?.impactSummary || '',
+        language
+      ),
     });
   }
+
+  const rawPests =
+    Array.isArray(parsed.pestsGuide) && parsed.pestsGuide.length > 0
+      ? parsed.pestsGuide
+      : fallback.pestsGuide;
+
+  const normalizedPests: PestGuideItem[] = rawPests.map((pest, pIdx) => {
+    const fbPest = fallback.pestsGuide[pIdx] ?? fallback.pestsGuide[0];
+    const sols =
+      Array.isArray(pest.solutions) && pest.solutions.length > 0
+        ? pest.solutions
+        : fbPest?.solutions ?? [];
+    return {
+      id: pest.id || `pest-${pIdx + 1}`,
+      name: pest.name || fbPest?.name || 'Plaga',
+      riskLevel: pest.riskLevel || 'Moderado',
+      symptoms: sanitizeDoses(pest.symptoms || fbPest?.symptoms || '', language),
+      climateTrigger: sanitizeDoses(
+        pest.climateTrigger || fbPest?.climateTrigger || '',
+        language
+      ),
+      solutions: sols.map((sol, sIdx) => ({
+        id: sol.id || `${pest.id || `pest-${pIdx + 1}`}-sol-${sIdx + 1}`,
+        rank: typeof sol.rank === 'number' ? sol.rank : sIdx + 1,
+        name: sanitizeDoses(sol.name || 'Solución', language),
+        category: sol.category === 'Química' ? 'Química' : 'Natural',
+        chemicalOrActiveType: sanitizeDoses(sol.chemicalOrActiveType || '', language),
+        whyRecommended: sanitizeDoses(sol.whyRecommended || '', language),
+        applicationNote: sanitizeDoses(sol.applicationNote || '', language),
+        technicalSource: ensureVerifiedSource(sol.technicalSource || 'SENASA · INIA'),
+      })),
+    };
+  });
 
   return {
     generatedAt: new Date().toISOString(),
@@ -280,6 +371,7 @@ function applySafetyGuardrails(
       Array.isArray(parsed.trainingHighlights) && parsed.trainingHighlights.length >= 2
         ? parsed.trainingHighlights
         : fallback.trainingHighlights,
+    pestsGuide: normalizedPests,
   };
 }
 

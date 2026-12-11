@@ -58,6 +58,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     (a) => actionStatuses[a.id] === 'Completada'
   ).length;
   const totalActions = analysis.actions.length;
+  const totalWaterSaved = analysis.actions.reduce((acc, act) => {
+    if (actionStatuses[act.id] !== 'Completada') return acc;
+    return acc + (act.estimatedWaterSavedLiters ?? 0);
+  }, 0);
 
   return (
     <div className="space-y-4">
@@ -81,19 +85,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          <span className="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-medium text-gray-700">
+          <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
             {profile.cropType || 'Cultivo'}
           </span>
           {profile.cultivatedArea && (
-            <span className="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-medium text-gray-700">
+            <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-semibold text-sky-800">
               {t(language, 'areaPrefix')}: {profile.cultivatedArea}
             </span>
           )}
-          <span className="px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[11px] font-medium text-gray-700">
+          <span className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800">
             {t(language, 'soilPrefix')} {profile.soilType}
           </span>
           {profile.additionalNotes.trim() && (
-            <span className="px-2.5 py-1 rounded-full bg-[#E4F4EA] border border-emerald-200 text-[11px] font-semibold text-[#12372A]">
+            <span className="px-2.5 py-1 rounded-full bg-[#E4F4EA] border border-emerald-300 text-[11px] font-semibold text-[#12372A]">
               {t(language, 'customHandlingActive')}
             </span>
           )}
@@ -107,7 +111,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       )}
 
       {/* Hero Alert Card */}
-      <div className="bg-[#12372A] text-white rounded-3xl p-4.5 space-y-3.5 shadow-sm">
+      <div className="bg-gradient-to-br from-[#0F3D2E] via-[#15573F] to-[#1E7252] text-white rounded-3xl p-4.5 space-y-3.5 shadow-md">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-red-700 text-[11px] font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
@@ -150,8 +154,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <h3 className="text-sm font-bold text-gray-900">
               {t(language, 'keyActionsTitle')}
             </h3>
-            <p className="text-[11px] text-gray-500">
-              {t(language, 'completedOfPlan', { done: completedCount, total: totalActions })}
+            <p className="text-[11px] text-gray-500 flex items-center gap-2 flex-wrap">
+              <span>
+                {t(language, 'completedOfPlan', { done: completedCount, total: totalActions })}
+              </span>
+              {totalWaterSaved > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[#E4F4EA] text-[#12372A] font-semibold">
+                  {t(language, 'waterSavedBadge', {
+                    liters: totalWaterSaved.toLocaleString('es-PE'),
+                  })}
+                </span>
+              )}
             </p>
           </div>
           <button
@@ -163,9 +176,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
 
-        <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
           <div
-            className="h-full bg-[#12372A] rounded-full transition-all"
+            className="h-full bg-gradient-to-r from-[#12372A] to-emerald-500 rounded-full transition-all"
             style={{
               width: `${totalActions > 0 ? Math.round((completedCount / totalActions) * 100) : 0}%`,
             }}
@@ -198,7 +211,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* Weather Summary Card */}
-      <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3">
+      <div className="bg-gradient-to-br from-sky-50/90 via-white to-emerald-50/50 rounded-3xl p-4 border border-sky-100 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
             <CloudSun className="w-4 h-4 text-[#12372A]" />

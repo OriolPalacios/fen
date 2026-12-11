@@ -22,6 +22,7 @@ import {
 } from '../data/defaults';
 import { t } from '../i18n/translations';
 import type { CropAreaUnit, Language, MypeProfile, VulnerabilityKey } from '../types';
+import { loadRegisterDraft, saveRegisterDraft } from '../utils/storage';
 
 interface RegisterScreenProps {
   initialProfile: MypeProfile;
@@ -77,9 +78,19 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     t(language, 'stepRisks'),
     t(language, 'stepExtra'),
   ];
-  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [form, setForm] = useState<MypeProfile>(initialProfile);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(() => {
+    const draft = loadRegisterDraft();
+    return draft?.step ?? 1;
+  });
+  const [form, setForm] = useState<MypeProfile>(() => {
+    const draft = loadRegisterDraft();
+    return draft?.form ?? initialProfile;
+  });
   const topRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    saveRegisterDraft({ step, form });
+  }, [step, form]);
 
   useEffect(() => {
     topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -129,7 +140,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   return (
     <div ref={topRef} className="space-y-4">
       {/* Interactive Stepper Header */}
-      <div className="bg-[#12372A] text-white rounded-3xl p-4 space-y-3 shadow-sm">
+      <div className="bg-gradient-to-br from-[#0F3D2E] via-[#15573F] to-[#1E7252] text-white rounded-3xl p-4 space-y-3 shadow-sm">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-emerald-100">
             {t(language, 'stepOf5', { step })} · {stepLabels[step - 1]}

@@ -92,6 +92,16 @@ export const TRANSLATIONS = {
     estimatedTemp: 'Temperatura exterior estimada · °C',
     every3h: 'Cada 3 h',
     advisoriesTitle: 'Avisos y perspectivas',
+    tapInfoHint: 'Toca ⓘ en cualquier tarjeta para saber qué significa',
+    whatItMeans: '¿Qué significa para tu cultivo?',
+    helpTemp:
+      'Indica qué tan caliente o frío está el aire afuera. Si sube de 22 °C, abre la ventilación de tus fitotoldos; si baja cerca de 2 °C en la noche, protege los brotes del frío.',
+    helpHumidity:
+      'Es la cantidad de agua que hay en el aire. Si está alta (más de 70 %), pueden aparecer hongos como botrytis; si está muy baja, la planta pierde agua más rápido.',
+    helpPrecip:
+      'Mide cuánta lluvia está cayendo (1 mm equivale a 1 litro de agua por cada metro cuadrado). Si llueve fuerte, puedes reducir el riego; si marca 0 mm, depende de tu turno.',
+    helpWind:
+      'Muestra qué tan fuerte sopla el aire. Si supera 12 km/h, evita fumigar o aplicar foliares porque el viento se lleva el producto y no llega bien a la planta.',
 
     // Risks
     risksTitle: 'Semáforo de riesgos',
@@ -126,6 +136,7 @@ export const TRANSLATIONS = {
     moreTitle: 'Más',
     moreSub: 'Accesos adicionales de tu espacio MYPE',
     menuProfile: 'Perfil',
+    menuPests: 'Plagas y soluciones',
     menuProduction: 'Mi producción',
     menuSimulator: 'Simulador hídrico',
     menuBusiness: 'Gestión empresarial',
@@ -222,6 +233,27 @@ export const TRANSLATIONS = {
     secAdditional: 'Información adicional',
     noNotesYet: 'Sin notas adicionales registradas.',
     noVulnsYet: 'Sin vulnerabilidades marcadas.',
+
+    // Pests & Solutions + Water Saved Impact
+    pestsTitle: 'Plagas y soluciones',
+    pestsSub: '{crop} · {area} · {location}',
+    pestsAppliedCount: '{count} aplicadas',
+    pestsSolutionsTitle: 'Ranking de soluciones recomendadas',
+    filterAll: 'Todas',
+    filterNatural: 'Natural / Orgánica',
+    filterChemical: 'Química',
+    symptomsLabel: 'Síntomas en campo',
+    climateTriggerLabel: 'Condición climática actual',
+    activeTypeLabel: 'Características / ingrediente activo',
+    applicationWindowLabel: 'Ventana segura y cuidado',
+    pestStatusPending: 'Pendiente',
+    pestStatusInProgress: 'En curso',
+    pestStatusApplied: 'Aplicada',
+    waterSavedBanner: '¡Gran trabajo! Ahorraste aprox. {liters} L de agua al aplicar tus recomendaciones.',
+    waterSavedBadge: '+{liters} L ahorrados',
+    actionEstimatedWater: 'Ahorro estimado: ~{liters} L de agua',
+    actionCompletedImpact: 'Completada · Ahorraste aprox. {liters} L de agua',
+    actionCompletedImpactGeneric: 'Completada · Impacto aplicado en tu parcela',
   },
   qu: {
     // Header & Nav (Runasimi · Quechua Cusqueño)
@@ -314,6 +346,16 @@ export const TRANSLATIONS = {
     estimatedTemp: 'Hawa ruphay tupusqa · °C',
     every3h: 'Sapa 3 pacha',
     advisoriesTitle: 'Willakuykuna',
+    tapInfoHint: 'ⓘ nisqapi ñit’iy sapanka tupuypa sut’inchayninta yachanaykipaq',
+    whatItMeans: '¿Imatam chakraykipaq nin?',
+    helpTemp:
+      'Hawa wayra hayk’a q’uñi utaq chiri kasqanta rikuchin. 22 °C pataman siqaptinqa fitotoldo punkuta kichay; tutapi 2 °C urayman chiriptinqa qasamanta hark’ay.',
+    helpHumidity:
+      'Wayra ukhupi hayk’a yaku wapsi kasqanta nin. Ancha achka kaptinqa (70 % patapi) qura unquykuna rikurinman; pisi kaptinqa allpa usqhaylla ch’akin.',
+    helpPrecip:
+      'Hayk’a para urmamuchkasqanta tupun (1 mm ninayan 1 litro yaku sapa metro cuadradopi). Sinchi paraptinqa pisillata qarpay; 0 mm kaptinqa qarpay p’unchawniykita qhaway.',
+    helpWind:
+      'Wayra hayk’a kallpawan phukusqanta rikuchin. 12 km/h patapi kaptinqa ama hampiychu, wayra hampita apakunman.',
 
     // Risks
     risksTitle: 'Chiki tupuy',
@@ -348,6 +390,7 @@ export const TRANSLATIONS = {
     moreTitle: 'Aswan',
     moreSub: 'MYPE chakraykipaq yanapaykuna',
     menuProfile: 'Chakraypa sutin (Perfil)',
+    menuPests: 'Khuru-kurukuna hampiy',
     menuProduction: 'Puquyniy',
     menuSimulator: 'Yaku tupuna',
     menuBusiness: 'Qullqi kamachiy',
@@ -444,6 +487,27 @@ export const TRANSLATIONS = {
     secAdditional: 'Aswan willakuykuna',
     noNotesYet: 'Mana aswan willakuy qillqasqachu.',
     noVulnsYet: 'Mana sasachakuykuna akllasqachu.',
+
+    // Pests & Solutions + Water Saved Impact
+    pestsTitle: 'Khuru-kurukuna hampiy',
+    pestsSub: '{crop} · {area} · {location}',
+    pestsAppliedCount: '{count} hampisqa',
+    pestsSolutionsTitle: 'Allin hampikuna ñiqinchasqa',
+    filterAll: 'Llapan',
+    filterNatural: 'Sallqa / Orgánico',
+    filterChemical: 'Químico',
+    symptomsLabel: 'Chakrapi rikch’aynin',
+    climateTriggerLabel: 'Kunan pacha',
+    activeTypeLabel: 'Ima hampi kasqan',
+    applicationWindowLabel: 'Allin pacha hampinapaq',
+    pestStatusPending: 'Suyachkan',
+    pestStatusInProgress: 'Ruwakuchkan',
+    pestStatusApplied: 'Hampisqa',
+    waterSavedBanner: '¡Ancha allin! {liters} L yakuta waqaycharqanki yuyaychaykunata ruraspa.',
+    waterSavedBadge: '+{liters} L waqaychasqa',
+    actionEstimatedWater: 'Waqaychana yaku: ~{liters} L',
+    actionCompletedImpact: 'Tukusqa · {liters} L yakuta waqaycharqanki',
+    actionCompletedImpactGeneric: 'Tukusqa · Chakraykipi rurasqa',
   },
 } as const;
 

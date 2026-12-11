@@ -116,6 +116,31 @@ export interface AdaptationAction {
   cost: string;
   feasibility: string;
   technicalSource: string;
+  estimatedWaterSavedLiters?: number;
+  impactSummary?: string;
+}
+
+export type PestSolutionCategory = 'Natural' | 'Química';
+export type PestSolutionStatus = 'Pendiente' | 'En curso' | 'Aplicada';
+
+export interface PestSolution {
+  id: string;
+  rank: number;
+  name: string;
+  category: PestSolutionCategory;
+  chemicalOrActiveType: string;
+  whyRecommended: string;
+  applicationNote: string;
+  technicalSource: string;
+}
+
+export interface PestGuideItem {
+  id: string;
+  name: string;
+  riskLevel: RiskLevel;
+  symptoms: string;
+  climateTrigger: string;
+  solutions: PestSolution[];
 }
 
 export interface TrainingItem {
@@ -146,6 +171,7 @@ export interface AiAnalysis {
     minus40: string;
   };
   trainingHighlights: TrainingItem[];
+  pestsGuide: PestGuideItem[];
 }
 
 export interface WhatsappPrefs {
@@ -162,6 +188,7 @@ export type ScreenId =
   | 'plan'
   | 'more'
   | 'profile'
+  | 'pests'
   | 'production'
   | 'simulator'
   | 'business'

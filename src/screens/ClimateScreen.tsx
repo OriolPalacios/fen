@@ -1,5 +1,5 @@
-import React from 'react';
-import { CloudRain, Droplets, Thermometer, Wind } from 'lucide-react';
+import React, { useState } from 'react';
+import { CloudRain, Droplets, Info, Thermometer, Wind, X } from 'lucide-react';
 import { t, translateWeatherCondition } from '../i18n/translations';
 import type { AiAnalysis, Language, MypeProfile, ScreenId, WeatherData } from '../types';
 
@@ -11,6 +11,8 @@ interface ClimateScreenProps {
   onNavigate: (screen: ScreenId) => void;
 }
 
+type MetricKey = 'temp' | 'humidity' | 'precip' | 'wind';
+
 export const ClimateScreen: React.FC<ClimateScreenProps> = ({
   profile,
   weather,
@@ -18,6 +20,8 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
   language,
   onNavigate,
 }) => {
+  const [selectedInfo, setSelectedInfo] = useState<MetricKey | null>(null);
+
   const maxHourTemp = Math.max(...weather.hourly24.map((h) => h.temp), 25);
   const updatedLabel = new Date(weather.updatedAt).toLocaleString('es-PE', {
     weekday: 'short',
@@ -26,6 +30,33 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
     hour: '2-digit',
     minute: '2-digit',
   });
+
+  const infoDetails: Record<MetricKey, { title: string; value: string; body: string }> = {
+    temp: {
+      title: t(language, 'tempLabel'),
+      value: `${weather.current.temp} °C`,
+      body: t(language, 'helpTemp'),
+    },
+    humidity: {
+      title: t(language, 'humidityLabel'),
+      value: `${weather.current.humidity} %`,
+      body: t(language, 'helpHumidity'),
+    },
+    precip: {
+      title: t(language, 'precipLabel'),
+      value: `${weather.current.precipitation} mm`,
+      body: t(language, 'helpPrecip'),
+    },
+    wind: {
+      title: t(language, 'windLabel'),
+      value: `${weather.current.windSpeed} km/h`,
+      body: t(language, 'helpWind'),
+    },
+  };
+
+  const toggleInfo = (key: MetricKey) => {
+    setSelectedInfo((prev) => (prev === key ? null : key));
+  };
 
   return (
     <div className="space-y-4">
@@ -47,31 +78,71 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
       </button>
 
       {/* 2x2 KPI Grid */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <MetricCard
-          icon={<Thermometer className="w-4 h-4 text-[#12372A]" />}
-          label={t(language, 'tempLabel')}
-          value={`${weather.current.temp} °C`}
-          sub={translateWeatherCondition(language, weather.current.conditionLabel)}
-        />
-        <MetricCard
-          icon={<Droplets className="w-4 h-4 text-sky-600" />}
-          label={t(language, 'humidityLabel')}
-          value={`${weather.current.humidity} %`}
-          sub={t(language, 'outsideAir')}
-        />
-        <MetricCard
-          icon={<CloudRain className="w-4 h-4 text-sky-600" />}
-          label={t(language, 'precipLabel')}
-          value={`${weather.current.precipitation} mm`}
-          sub={t(language, 'currentRecord')}
-        />
-        <MetricCard
-          icon={<Wind className="w-4 h-4 text-emerald-700" />}
-          label={t(language, 'windLabel')}
-          value={`${weather.current.windSpeed} km/h`}
-          sub={`${t(language, 'direction')} ${weather.current.windDirection}`}
-        />
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2.5">
+          <MetricCard
+            icon={<Thermometer className="w-4 h-4 text-amber-600" />}
+            iconBg="bg-amber-50"
+            label={t(language, 'tempLabel')}
+            value={`${weather.current.temp} °C`}
+            sub={translateWeatherCondition(language, weather.current.conditionLabel)}
+            active={selectedInfo === 'temp'}
+            onInfoClick={() => toggleInfo('temp')}
+          />
+          <MetricCard
+            icon={<Droplets className="w-4 h-4 text-sky-600" />}
+            iconBg="bg-sky-50"
+            label={t(language, 'humidityLabel')}
+            value={`${weather.current.humidity} %`}
+            sub={t(language, 'outsideAir')}
+            active={selectedInfo === 'humidity'}
+            onInfoClick={() => toggleInfo('humidity')}
+          />
+          <MetricCard
+            icon={<CloudRain className="w-4 h-4 text-blue-600" />}
+            iconBg="bg-blue-50"
+            label={t(language, 'precipLabel')}
+            value={`${weather.current.precipitation} mm`}
+            sub={t(language, 'currentRecord')}
+            active={selectedInfo === 'precip'}
+            onInfoClick={() => toggleInfo('precip')}
+          />
+          <MetricCard
+            icon={<Wind className="w-4 h-4 text-teal-600" />}
+            iconBg="bg-teal-50"
+            label={t(language, 'windLabel')}
+            value={`${weather.current.windSpeed} km/h`}
+            sub={`${t(language, 'direction')} ${weather.current.windDirection}`}
+            active={selectedInfo === 'wind'}
+            onInfoClick={() => toggleInfo('wind')}
+          />
+        </div>
+
+        {selectedInfo ? (
+          <div className="bg-[#E4F4EA] border border-emerald-200 rounded-2xl p-3.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#12372A]">
+                {infoDetails[selectedInfo].title} ({infoDetails[selectedInfo].value}) ·{' '}
+                {t(language, 'whatItMeans')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedInfo(null)}
+                aria-label="Cerrar explicación"
+                className="p-1 rounded-lg text-[#12372A]/70 hover:text-[#12372A] hover:bg-white/60 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <p className="text-xs text-[#12372A]/95 leading-relaxed">
+              {infoDetails[selectedInfo].body}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[11px] text-gray-500 text-center">
+            {t(language, 'tapInfoHint')}
+          </p>
+        )}
       </div>
 
       {/* Próximas 24 horas */}
@@ -89,13 +160,18 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
         <div className="grid grid-cols-8 gap-1.5 items-end h-36 pt-4">
           {weather.hourly24.map((h) => {
             const heightPct = Math.max(22, Math.round((h.temp / maxHourTemp) * 100));
+            const isPeak = h.temp >= maxHourTemp - 1;
             return (
               <div key={h.hourLabel} className="flex flex-col items-center h-full justify-end">
                 <span className="text-[10px] font-semibold text-gray-800 mb-1">
                   {h.temp}°
                 </span>
                 <div
-                  className="w-full rounded-t-md bg-sky-200/90 border-t-2 border-sky-600 transition-all"
+                  className={`w-full rounded-t-md border-t-2 transition-all ${
+                    isPeak
+                      ? 'bg-gradient-to-t from-amber-300 to-amber-200 border-amber-500'
+                      : 'bg-gradient-to-t from-sky-300 to-cyan-100 border-sky-600'
+                  }`}
                   style={{ height: `${heightPct}%` }}
                 />
                 <span className="text-[10px] text-gray-500 mt-1">{h.hourLabel}</span>
@@ -127,18 +203,47 @@ export const ClimateScreen: React.FC<ClimateScreenProps> = ({
 
 interface MetricCardProps {
   icon: React.ReactNode;
+  iconBg: string;
   label: string;
   value: string;
   sub: string;
+  active: boolean;
+  onInfoClick: () => void;
 }
 
-const MetricCard: React.FC<MetricCardProps> = ({ icon, label, value, sub }) => (
-  <div className="bg-white rounded-2xl p-3.5 border border-gray-200/80 space-y-1.5">
-    <div className="flex items-center justify-between">
-      <span className="text-[11px] font-medium text-gray-500">{label}</span>
-      <span className="w-7 h-7 rounded-xl bg-[#F6F8F7] flex items-center justify-center">
-        {icon}
-      </span>
+const MetricCard: React.FC<MetricCardProps> = ({
+  icon,
+  iconBg,
+  label,
+  value,
+  sub,
+  active,
+  onInfoClick,
+}) => (
+  <div
+    className={`bg-white rounded-2xl p-3.5 border space-y-1.5 transition-colors ${
+      active ? 'border-[#12372A] ring-1 ring-[#12372A]/20' : 'border-gray-200/80'
+    }`}
+  >
+    <div className="flex items-center justify-between gap-1">
+      <span className="text-[11px] font-medium text-gray-500 truncate">{label}</span>
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={onInfoClick}
+          aria-label={`Qué significa ${label}`}
+          className={`p-1 rounded-lg transition-colors cursor-pointer ${
+            active
+              ? 'bg-[#12372A] text-white'
+              : 'text-gray-400 hover:text-[#12372A] hover:bg-[#E4F4EA]'
+          }`}
+        >
+          <Info className="w-3.5 h-3.5" />
+        </button>
+        <span className={`w-7 h-7 rounded-xl ${iconBg} flex items-center justify-center`}>
+          {icon}
+        </span>
+      </div>
     </div>
     <p className="text-xl font-bold text-gray-900">{value}</p>
     <p className="text-[11px] text-gray-500 truncate">{sub}</p>

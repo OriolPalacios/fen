@@ -3,10 +3,305 @@ import type {
   CropAreaUnit,
   Language,
   MypeProfile,
+  PestGuideItem,
   VulnerabilityKey,
   WeatherData,
   WhatsappPrefs,
 } from '../types';
+
+function buildDefaultPestsGuide(
+  profile: MypeProfile,
+  weather: WeatherData,
+  language: Language
+): PestGuideItem[] {
+  const crop = (profile.cropType || 'Fresa').toLowerCase();
+  const isOrganic =
+    profile.additionalNotes.toLowerCase().includes('orgánic') ||
+    profile.additionalNotes.toLowerCase().includes('organic') ||
+    profile.additionalNotes.toLowerCase().includes('neem');
+  const humidity = weather.current.humidity;
+  const maxTemp = Math.max(...weather.daily7.map((d) => d.tempMax));
+  const isStrawberry = crop.includes('fresa') || crop.includes('berry');
+  const isPotato = crop.includes('papa');
+
+  if (language === 'qu') {
+    return [
+      {
+        id: 'pest-1',
+        name: isStrawberry ? 'Puka arañita (Tetranychus urticae)' : isPotato ? 'Rancha (Phytophthora)' : 'Raphi khuru / Ácaros',
+        riskLevel: profile.vulnerabilities.pests || maxTemp >= 22 ? 'Alto' : 'Moderado',
+        symptoms: 'Raphikuna q’illuyarin, qhipanpiqa ch’iñi llikakuna rikurin.',
+        climateTrigger: `Ruphay ${maxTemp}°C chiri-yaku ${humidity}% ima mirachin.`,
+        solutions: [
+          {
+            id: 'pest-1-s1',
+            rank: 1,
+            name: 'Jabón potásico + aceite de neem',
+            category: 'Natural',
+            chemicalOrActiveType: 'Sales potásicas de ácidos grasos + azadiractina (extracto vegetal)',
+            whyRecommended: 'Sallqa hampi, ruru qhali kayta waqaychan, allin qallariy.',
+            applicationNote: 'Tutamanta (06:00-08:30 h) pisi wayrapi hampiy, etiqueta oficial nisqamanhina (SENASA).',
+            technicalSource: 'SENASA · INIA',
+          },
+          {
+            id: 'pest-1-s2',
+            rank: 2,
+            name: 'Extracto de ajo y ají (biopreparado) + poda sanitaria',
+            category: 'Natural',
+            chemicalOrActiveType: 'Compuestos azufrados naturales y capsaicina (repelente)',
+            whyRecommended: 'Ch’aki raphikunata hurquspa khuru mirayninta sayachin.',
+            applicationNote: 'Sapa simana raphikuna ukhunta qhawaspa churay.',
+            technicalSource: 'INIA · FAO',
+          },
+          {
+            id: 'pest-1-s3',
+            rank: 3,
+            name: 'Acaricida selectivo de contacto (solo convencional)',
+            category: 'Química',
+            chemicalOrActiveType: 'Acaricida específico (ej. abamectina o azufre micronizado)',
+            whyRecommended: isOrganic
+              ? 'Qamqa sallqa llamk’ayniyuq kanki; ancha sinchi kaptillan técnico nisqawan rimay.'
+              : 'Sinchi khuru kaptinqa usqhaylla hark’an.',
+            applicationNote: 'Etiqueta oficial nisqallata qatiy (mana musuq dosis ruwaspa) hinaspa pallay p’unchawta yupay (SENASA).',
+            technicalSource: 'SENASA',
+          },
+        ],
+      },
+      {
+        id: 'pest-2',
+        name: isStrawberry ? 'Uqi qura / Botrytis (Moho gris)' : isPotato ? 'Gorgojo de los Andes' : 'Qura unquy / Hongos',
+        riskLevel: humidity >= 65 ? 'Alto' : 'Moderado',
+        symptoms: 'Rurukunapi uqi phuyu rikurin, ismun ima.',
+        climateTrigger: `Chiri-yaku ${humidity}% hinaspa ${profile.infrastructure || 'chakra'} ukhupi wayra pisiyaptin.`,
+        solutions: [
+          {
+            id: 'pest-2-s1',
+            rank: 1,
+            name: 'Wayrachiy + Trichoderma spp. (biocontrolador)',
+            category: 'Natural',
+            chemicalOrActiveType: 'Hongo benéfico antagonista (Trichoderma harzianum)',
+            whyRecommended: 'Uqi unquyta atipan mana ruruta q’illichaspa.',
+            applicationNote: '10:00-15:00 h wayrachiy, ismusqa rurukunata ch’uyanchay.',
+            technicalSource: 'INIA · SENASA',
+          },
+          {
+            id: 'pest-2-s2',
+            rank: 2,
+            name: 'Bicarbonato de potasio (preventivo foliar)',
+            category: 'Natural',
+            chemicalOrActiveType: 'Sal mineral alcalinizante de superficie foliar',
+            whyRecommended: 'Raphi hawanpi unquy wiñayninta hark’an.',
+            applicationNote: 'Pisi wayrapi churay, etiqueta oficial nisqamanhina.',
+            technicalSource: 'FAO · INIA',
+          },
+          {
+            id: 'pest-2-s3',
+            rank: 3,
+            name: 'Fungicida de acción preventiva/sistémica',
+            category: 'Química',
+            chemicalOrActiveType: 'Grupo químico preventivo/específico (consultar registro SENASA)',
+            whyRecommended: 'Para achka kaptinqa hatun chikita hark’anapaq.',
+            applicationNote: 'SENASA kamachisqanmanhina, manaraq pallachkaspa p’unchawkunata yupay.',
+            technicalSource: 'SENASA',
+          },
+        ],
+      },
+      {
+        id: 'pest-3',
+        name: isStrawberry ? 'Pulgón hinaspa Trips' : 'Pulgón / Mosca blanca',
+        riskLevel: 'Moderado',
+        symptoms: 'Llullu raphikuna q’iwikun, t’ikakunapas waqllikun.',
+        climateTrigger: `Ruphay ${maxTemp}°C mirachin.`,
+        solutions: [
+          {
+            id: 'pest-3-s1',
+            rank: 1,
+            name: 'Q’illu, anqas trampakuna + jabón potásico',
+            category: 'Natural',
+            chemicalOrActiveType: 'Trampa cromática adhesiva + sales potásicas',
+            whyRecommended: 'Mana hampiyuqlla hayk’a khuru kasqanta tupuyta atinki.',
+            applicationNote: 'Chakrayki muyuriqpi churay.',
+            technicalSource: 'SENASA · FAO',
+          },
+          {
+            id: 'pest-3-s2',
+            rank: 2,
+            name: 'Aceite mineral o vegetal agrícola',
+            category: 'Natural',
+            chemicalOrActiveType: 'Aceite parafínico o vegetal emulsionable (asfixia física)',
+            whyRecommended: 'Khuru qarachanta hark’an mana resistencia ruwaspa.',
+            applicationNote: 'Tutamanta ch’iri pachapi churay, ama ruphaypi.',
+            technicalSource: 'INIA',
+          },
+          {
+            id: 'pest-3-s3',
+            rank: 3,
+            name: 'Insecticida sistémico selectivo',
+            category: 'Química',
+            chemicalOrActiveType: 'Ingrediente activo autorizado por SENASA para el cultivo',
+            whyRecommended: 'Plaga hatunyaptinlla hinaspa técnico nisqawan.',
+            applicationNote: 'Etiqueta oficial nisqata qatiy (mana musuq dosis).',
+            technicalSource: 'SENASA',
+          },
+        ],
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'pest-1',
+      name: isStrawberry
+        ? 'Arañita roja (Tetranychus urticae)'
+        : isPotato
+          ? 'Rancha (Phytophthora infestans)'
+          : `Ácaros y plagas foliares en ${profile.cropType || 'cultivo'}`,
+      riskLevel: profile.vulnerabilities.pests || maxTemp >= 22 ? 'Alto' : 'Moderado',
+      symptoms: isStrawberry
+        ? 'Punteado amarillento en hojas, telaraña fina en el envés y caída de vigor.'
+        : 'Manchas foliares, enrollamiento o pérdida de turgencia en brotes tiernos.',
+      climateTrigger: `Máximas de ${maxTemp}°C y humedad de ${humidity}% en ${profile.infrastructure || 'parcela'}.`,
+      solutions: [
+        {
+          id: 'pest-1-s1',
+          rank: 1,
+          name: 'Jabón potásico + extracto de neem',
+          category: 'Natural',
+          chemicalOrActiveType: 'Sales potásicas de ácidos grasos + azadiractina (extracto botánico)',
+          whyRecommended: isOrganic
+            ? 'Compatible 100% con tu manejo orgánico y con tus días de entrega sin dejar residuos tóxicos.'
+            : 'Control eficaz de contacto en estados iniciales sin generar resistencia rápida.',
+          applicationNote:
+            'Aplicar de 06:00 a 08:30 h con viento bajo, cubriendo el envés foliar según etiqueta oficial (SENASA).',
+          technicalSource: 'SENASA · INIA',
+        },
+        {
+          id: 'pest-1-s2',
+          rank: 2,
+          name: 'Poda sanitaria + biopreparado de ajo/ají o azufre mojable',
+          category: 'Natural',
+          chemicalOrActiveType: 'Compuestos azufrados naturales / azufre elemental',
+          whyRecommended:
+            'Retira hojas viejas donde se refugian ácaros y reduce presión de plaga en fitotoldos.',
+          applicationNote:
+            'Evitar aplicar azufre en horas de sol fuerte (>25°C) para prevenir quemado foliar.',
+          technicalSource: 'INIA · FAO',
+        },
+        {
+          id: 'pest-1-s3',
+          rank: 3,
+          name: 'Acaricida específico de síntesis (solo manejo convencional)',
+          category: 'Química',
+          chemicalOrActiveType: 'Grupo químico específico (ej. abamectina o espiromesifen registrado)',
+          whyRecommended: isOrganic
+            ? 'Declaraste manejo orgánico: mantener solo como última referencia si un técnico SENASA evalúa pérdida severa.'
+            : 'Alternativa de choque si el conteo supera el umbral económico.',
+          applicationNote:
+            'Seguir estrictamente la etiqueta oficial (nunca improvisar dosis) y respetar el periodo de carencia antes de cosecha.',
+          technicalSource: 'SENASA',
+        },
+      ],
+    },
+    {
+      id: 'pest-2',
+      name: isStrawberry
+        ? 'Botrytis / Moho gris (Botrytis cinerea)'
+        : isPotato
+          ? 'Gorgojo de los Andes (Premnotrypes spp.)'
+          : `Hongos de humedad en ${profile.cropType || 'cultivo'}`,
+      riskLevel: humidity >= 65 ? 'Alto' : 'Moderado',
+      symptoms:
+        'Pudrición blanda en frutos o flores con pelusa grisácea, especialmente tras condensación nocturna.',
+      climateTrigger: `Humedad relativa de ${humidity}% y contraste térmico dentro de ${profile.infrastructure || 'cultivo'}.`,
+      solutions: [
+        {
+          id: 'pest-2-s1',
+          rank: 1,
+          name: 'Ventilación dirigida + Trichoderma harzianum',
+          category: 'Natural',
+          chemicalOrActiveType: 'Control biológico antagonista (esporas de Trichoderma spp.)',
+          whyRecommended:
+            'Coloniza la superficie vegetal desplazando al hongo patógeno sin afectar floración ni entregas.',
+          applicationNote:
+            'Ventilar de 10:00 a 15:00 h y retirar frutos afectados en bolsas cerradas fuera del fitotoldo.',
+          technicalSource: 'INIA · SENASA',
+        },
+        {
+          id: 'pest-2-s2',
+          rank: 2,
+          name: 'Bicarbonato de potasio + acolchado (mulch)',
+          category: 'Natural',
+          chemicalOrActiveType: 'Sal mineral alcalinizante + barrera física sobre suelo',
+          whyRecommended:
+            'Evita contacto directo del fruto con el suelo húmedo y altera el pH superficial que frena esporas.',
+          applicationNote:
+            'Aplicar preventivo con cielo despejado siguiendo indicaciones del fabricante.',
+          technicalSource: 'FAO · INIA',
+        },
+        {
+          id: 'pest-2-s3',
+          rank: 3,
+          name: 'Fungicida preventivo/sistémico registrado',
+          category: 'Química',
+          chemicalOrActiveType: 'Ingrediente activo autorizado por SENASA (ej. boscalid / fenhexamid)',
+          whyRecommended:
+            'Opción de respaldo ante lluvias continuas en sistema convencional.',
+          applicationNote:
+            'Validar producto autorizado y días de carencia con técnico SENASA; prohibido improvisar dosis.',
+          technicalSource: 'SENASA',
+        },
+      ],
+    },
+    {
+      id: 'pest-3',
+      name: isStrawberry
+        ? 'Pulgón y Trips (Chaetosiphon / Frankliniella)'
+        : 'Pulgones y mosca blanca',
+      riskLevel: maxTemp >= 23 ? 'Moderado' : 'Bajo',
+      symptoms:
+        'Brotes tiernos encrespados, melaza pegajosa y deformación de flores o frutos.',
+      climateTrigger: `Temperaturas diurnas de hasta ${maxTemp}°C favorecen ciclos rápidos.`,
+      solutions: [
+        {
+          id: 'pest-3-s1',
+          rank: 1,
+          name: 'Trampas cromáticas (amarillas y azules) + jabón potásico',
+          category: 'Natural',
+          chemicalOrActiveType: 'Control etológico adhesivo + sales potásicas de ácidos grasos',
+          whyRecommended:
+            'Permite capturar adultos voladores y monitorear incidencia antes de aplicar cualquier producto.',
+          applicationNote:
+            'Colocar a 15-20 cm sobre el dosel del cultivo y revisar 2 veces por semana.',
+          technicalSource: 'SENASA · FAO',
+        },
+        {
+          id: 'pest-3-s2',
+          rank: 2,
+          name: 'Aceite agrícola vegetal o parafínico + Beauveria bassiana',
+          category: 'Natural',
+          chemicalOrActiveType: 'Hongo entomopatógeno + aceite emulsionable de acción física',
+          whyRecommended:
+            'Control biológico seguro para polinizadores cuando se aplica al atardecer o muy temprano.',
+          applicationNote:
+            'Aplicar en baja radiación solar siguiendo ficha técnica oficial.',
+          technicalSource: 'INIA · SENASA',
+        },
+        {
+          id: 'pest-3-s3',
+          rank: 3,
+          name: 'Insecticida selectivo autorizado (uso convencional)',
+          category: 'Química',
+          chemicalOrActiveType: 'Neonicotinoide o piretroide selectivo registrado en SENASA',
+          whyRecommended:
+            'Solo para infestación severa en producción convencional, protegiendo abejas fuera de floración.',
+          applicationNote:
+            'Respetar estrictamente etiqueta oficial (sin inventar dosis) y horario sin polinizadores.',
+          technicalSource: 'SENASA',
+        },
+      ],
+    },
+  ];
+}
 
 export const AREA_UNITS: { value: CropAreaUnit; label: string; toSqm: number }[] = [
   { value: 'm²', label: 'm²', toSqm: 1 },
@@ -239,6 +534,7 @@ export function generateLocalFallbackAnalysis(
   const crop = profile.cropType || 'cultivo principal';
   const soil = profile.soilType || 'suelo declarado';
   const area = profile.cultivatedArea || 'superficie declarada';
+  const areaSqm = parseAreaToSquareMeters(profile);
   const infra = profile.infrastructure || 'parcela';
   const schedule = profile.waterSchedule || 'próximo turno';
   const hasNoStorage = profile.storage.toLowerCase().includes('sin reservorio');
@@ -247,6 +543,10 @@ export function generateLocalFallbackAnalysis(
   const totalRainNext3 = weather.daily7
     .slice(0, 3)
     .reduce((acc, d) => acc + d.precipMm, 0);
+
+  const pulseWaterSaved = Math.max(80, Math.round(areaSqm * (totalRainNext3 >= 3 ? 0.55 : 0.35)));
+  const mulchWaterSaved = Math.max(60, Math.round(areaSqm * 0.25));
+  const pestsGuide = buildDefaultPestsGuide(profile, weather, language);
 
   const isDry = totalRainNext3 < 2;
   const isHot = maxTemp7 >= 22;
@@ -344,6 +644,8 @@ export function generateLocalFallbackAnalysis(
           cost: 'S/ 0',
           feasibility: 'Ancha atikun',
           technicalSource: 'FAO · GORE Cusco (qarpay kamachiy)',
+          estimatedWaterSavedLiters: pulseWaterSaved,
+          impactSummary: `${pulseWaterSaved} L yakuta waqaychanki pisi-pisimanta qarpaspa.`,
         },
         {
           id: 'act-2',
@@ -356,6 +658,8 @@ export function generateLocalFallbackAnalysis(
           cost: 'S/ 0 - pisi chanin',
           feasibility: 'Ancha atikun',
           technicalSource: 'INIA · SENAMHI · FAO',
+          estimatedWaterSavedLiters: mulchWaterSaved,
+          impactSummary: `${mulchWaterSaved} L yakuta waqaychanki allpa ama ch’akinanpaq.`,
         },
         {
           id: 'act-3',
@@ -372,6 +676,8 @@ export function generateLocalFallbackAnalysis(
           cost: 'Hampiykimanhina',
           feasibility: 'Ancha atikun',
           technicalSource: 'SENASA · MIDAGRI',
+          estimatedWaterSavedLiters: 0,
+          impactSummary: `${crop} puquyniykita waqaychan khuru-kurukunamanta.`,
         },
       ],
       whatsappPreview: `Allillanchu, ${company}. Qusqu pacha: max ${maxTemp7}°C, min ${minTemp7}°C, wayra ${weather.current.windSpeed} km/h, para ${totalRainNext3.toFixed(1)} mm. ${crop} (${area}, ${soil}) chakraykipaq qarpayta (${schedule}) takyachiy hinaspa tutamanta hampiy.`,
@@ -414,6 +720,7 @@ export function generateLocalFallbackAnalysis(
           priorityLabel: 'Qallariy yachay',
         },
       ],
+      pestsGuide,
     };
   }
 
@@ -501,6 +808,8 @@ export function generateLocalFallbackAnalysis(
         cost: 'S/ 0 (gestión operativa)',
         feasibility: 'Alta · ejecutable de inmediato',
         technicalSource: 'FAO · GORE Cusco',
+        estimatedWaterSavedLiters: pulseWaterSaved,
+        impactSummary: `Ahorra aprox. ${pulseWaterSaved} L/semana evitando percolación en suelo ${soil}.`,
       },
       {
         id: 'act-2',
@@ -513,6 +822,8 @@ export function generateLocalFallbackAnalysis(
         cost: 'S/ 0 - Bajo (S/ 40 aprox.)',
         feasibility: 'Alta · rutina diaria',
         technicalSource: 'INIA · SENAMHI · FAO',
+        estimatedWaterSavedLiters: mulchWaterSaved,
+        impactSummary: `Conserva aprox. ${mulchWaterSaved} L/semana reduciendo evaporación directa.`,
       },
       {
         id: 'act-3',
@@ -533,6 +844,8 @@ export function generateLocalFallbackAnalysis(
         cost: 'Según insumo declarado (S/ 0 monitoreo)',
         feasibility: 'Alta',
         technicalSource: 'SENASA · MIDAGRI',
+        estimatedWaterSavedLiters: 0,
+        impactSummary: `Protege la calidad comercializable de ${crop} evitando pérdidas por plagas.`,
       },
     ],
     whatsappPreview: `Hola, ${company}. Clima Cusco: máx ${maxTemp7}°C, mín ${minTemp7}°C, viento ${weather.current.windSpeed} km/h y ${totalRainNext3.toFixed(1)} mm en 72 h. Para tu ${crop} (${area}, suelo ${soil}), confirma tu turno (${schedule})${
@@ -577,5 +890,6 @@ export function generateLocalFallbackAnalysis(
         priorityLabel: 'Nivel introductorio',
       },
     ],
+    pestsGuide,
   };
 }
