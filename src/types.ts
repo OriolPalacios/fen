@@ -1,0 +1,160 @@
+export type VulnerabilityKey =
+  | 'drought'
+  | 'frost'
+  | 'hail'
+  | 'highTemp'
+  | 'pests'
+  | 'costIncrease'
+  | 'supplyIssues';
+
+export interface MypeProfile {
+  // Paso 1: Tu empresa
+  companyName: string;
+  sector: string;
+  province: string;
+  district: string;
+  community: string;
+  activityType: string;
+  workers: string;
+  phone: string;
+
+  // Paso 2: Tu producción
+  cropType: string;
+  soilType: string;
+  cultivatedArea: string;
+  plantCount: string;
+  typicalProduction: string;
+  currentProductionRange: string;
+  season: string;
+  infrastructure: string;
+
+  // Paso 3: Cómo accedes al agua
+  waterSource: string;
+  irrigationSystem: string;
+  waterAvailability: string;
+  waterSchedule: string;
+  storage: string;
+  sensors: string;
+
+  // Paso 4: Tus vulnerabilidades
+  vulnerabilities: Record<VulnerabilityKey, boolean>;
+}
+
+export interface HourlyPoint {
+  hourLabel: string;
+  temp: number;
+  precipProb: number;
+  precipMm: number;
+}
+
+export interface DailyPoint {
+  date: string;
+  dayShort: string;
+  tempMax: number;
+  tempMin: number;
+  precipMm: number;
+  weatherCode: number;
+}
+
+export interface WeatherData {
+  locationLabel: string;
+  updatedAt: string;
+  current: {
+    temp: number;
+    humidity: number;
+    precipitation: number;
+    windSpeed: number;
+    windDirection: string;
+    weatherCode: number;
+    conditionLabel: string;
+  };
+  hourly24: HourlyPoint[];
+  daily7: DailyPoint[];
+  isFallback: boolean;
+}
+
+export type ActionStatus =
+  | 'Pendiente'
+  | 'En ejecución'
+  | 'Completada'
+  | 'No puedo realizarla';
+
+export type RiskLevel =
+  | 'Alto'
+  | 'Moderado'
+  | 'Bajo'
+  | 'Información insuficiente';
+
+export interface RiskItem {
+  id: string;
+  title: string;
+  level: RiskLevel;
+  summary: string;
+  recommendedAction: string;
+  variables: string;
+  impact: string;
+  uncertainty: string;
+}
+
+export interface AdaptationAction {
+  id: string;
+  priority: 'Alta' | 'Media' | 'Baja';
+  title: string;
+  description: string;
+  whyPriority: string;
+  when: string;
+  resources: string;
+  cost: string;
+  feasibility: string;
+  technicalSource: string;
+}
+
+export interface TrainingItem {
+  id: string;
+  title: string;
+  format: string;
+  duration: string;
+  reason: string;
+  priorityLabel: string;
+}
+
+export interface AiAnalysis {
+  generatedAt: string;
+  source: 'gemini' | 'local';
+  heroAlert: {
+    riskLevel: RiskLevel;
+    category: string;
+    title: string;
+    description: string;
+    nextTurnLabel: string;
+  };
+  risks: RiskItem[];
+  actions: AdaptationAction[];
+  whatsappPreview: string;
+  simulatorAdvice: {
+    base: string;
+    minus20: string;
+    minus40: string;
+  };
+  trainingHighlights: TrainingItem[];
+}
+
+export interface WhatsappPrefs {
+  alerts: string[];
+  frequency: string;
+}
+
+export type ScreenId =
+  | 'landing'
+  | 'register'
+  | 'home'
+  | 'climate'
+  | 'risks'
+  | 'plan'
+  | 'more'
+  | 'production'
+  | 'simulator'
+  | 'business'
+  | 'training'
+  | 'market'
+  | 'whatsapp';

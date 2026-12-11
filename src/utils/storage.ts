@@ -1,0 +1,144 @@
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_WHATSAPP_PREFS,
+  getProfileSignature,
+} from '../data/defaults';
+import type { ActionStatus, AiAnalysis, MypeProfile, WhatsappPrefs } from '../types';
+
+const KEYS = {
+  PROFILE: 'yakuadapt_profile_v1',
+  REGISTERED: 'yakuadapt_registered_v1',
+  ANALYSIS: 'yakuadapt_ai_analysis_v1',
+  ACTION_STATUSES: 'yakuadapt_action_statuses_v1',
+  WHATSAPP_PREFS: 'yakuadapt_whatsapp_prefs_v1',
+  TRAININGS_DONE: 'yakuadapt_trainings_done_v1',
+  FINANCE: 'yakuadapt_finance_v1',
+};
+
+function safeRead<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWrite<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors in hackathon MVP
+  }
+}
+
+export function loadProfile(): MypeProfile {
+  const stored = safeRead<Partial<MypeProfile> | null>(KEYS.PROFILE, null);
+  if (!stored) return DEFAULT_PROFILE;
+  return {
+    ...DEFAULT_PROFILE,
+    ...stored,
+    vulnerabilities: {
+      ...DEFAULT_PROFILE.vulnerabilities,
+      ...(stored.vulnerabilities ?? {}),
+    },
+  };
+}
+
+export function saveProfile(profile: MypeProfile): void {
+  safeWrite(KEYS.PROFILE, profile);
+}
+
+export function loadRegistered(): boolean {
+  return safeRead<boolean>(KEYS.REGISTERED, false);
+}
+
+export function saveRegistered(val: boolean): void {
+  safeWrite(KEYS.REGISTERED, val);
+}
+
+interface CachedAnalysisRecord {
+  signature: string;
+  dateKey: string;
+  analysis: AiAnalysis;
+}
+
+export function loadCachedAnalysis(profile: MypeProfile): AiAnalysis | null {
+  const cached = safeRead<CachedAnalysisRecord | null>(KEYS.ANALYSIS, null);
+  if (!cached) return null;
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (
+    cached.signature === getProfileSignature(profile) &&
+    cached.dateKey === todayKey
+  ) {
+    return cached.analysis;
+  }
+  return null;
+}
+
+export function saveCachedAnalysis(
+  profile: MypeProfile,
+  analysis: AiAnalysis
+): void {
+  const record: CachedAnalysisRecord = {
+    signature: getProfileSignature(profile),
+    dateKey: new Date().toISOString().slice(0, 10),
+    analysis,
+  };
+  safeWrite(KEYS.ANALYSIS, record);
+}
+
+export function clearCachedAnalysis(): void {
+  try {
+    localStorage.removeItem(KEYS.ANALYSIS);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadActionStatuses(): Record<string, ActionStatus> {
+  return safeRead<Record<string, ActionStatus>>(KEYS.ACTION_STATUSES, {});
+}
+
+export function saveActionStatuses(statuses: Record<string, ActionStatus>): void {
+  safeWrite(KEYS.ACTION_STATUSES, statuses);
+}
+
+export function loadWhatsappPrefs(): WhatsappPrefs {
+  return safeRead<WhatsappPrefs>(KEYS.WHATSAPP_PREFS, DEFAULT_WHATSAPP_PREFS);
+}
+
+export function saveWhatsappPrefs(prefs: WhatsappPrefs): void {
+  safeWrite(KEYS.WHATSAPP_PREFS, prefs);
+}
+
+export function loadCompletedTrainings(): Record<string, boolean> {
+  return safeRead<Record<string, boolean>>(KEYS.TRAININGS_DONE, {});
+}
+
+export function saveCompletedTrainings(done: Record<string, boolean>): void {
+  safeWrite(KEYS.TRAININGS_DONE, done);
+}
+
+export interface FinanceData {
+  salesIncome: number;
+  productionCosts: number;
+  inputsCosts: number;
+  operatingExpenses: number;
+}
+
+export const DEFAULT_FINANCE: FinanceData = {
+  salesIncome: 3600,
+  productionCosts: 1800,
+  inputsCosts: 820,
+  operatingExpenses: 900,
+};
+
+export function loadFinance(): FinanceData {
+  return safeRead<FinanceData>(KEYS.FINANCE, DEFAULT_FINANCE);
+}
+
+export function saveFinance(data: FinanceData): void {
+  safeWrite(KEYS.FINANCE, data);
+}
