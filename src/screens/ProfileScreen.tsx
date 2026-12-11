@@ -7,7 +7,7 @@ import {
   ShieldAlert,
   Sprout,
 } from 'lucide-react';
-import { VULNERABILITY_LABELS } from '../data/defaults';
+import { VULNERABILITY_LABELS, isAgriSector } from '../data/defaults';
 import { t } from '../i18n/translations';
 import type { Language, MypeProfile, ScreenId } from '../types';
 
@@ -25,6 +25,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const activeVulns = VULNERABILITY_LABELS.filter(
     ({ key }) => profile.vulnerabilities[key]
   );
+  const isAgri = isAgriSector(profile.sector);
 
   return (
     <div className="space-y-4">
@@ -65,16 +66,25 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <InfoRow label="WhatsApp" value={profile.phone} />
       </SectionCard>
 
-      {/* 2. Producción y suelo */}
+      {/* 2. Producción y suelo / Operación */}
       <SectionCard
         icon={<Sprout className="w-4 h-4 text-[#12372A]" />}
-        title={t(language, 'secProduction')}
+        title={isAgri ? t(language, 'secProduction') : 'Operación y oferta'}
       >
-        <InfoRow label="Cultivo principal" value={profile.cropType} />
-        <InfoRow label="Área de cultivo" value={profile.cultivatedArea} />
-        <InfoRow label="Tipo de suelo" value={profile.soilType} />
-        <InfoRow label="N° de plantas" value={profile.plantCount} />
-        <InfoRow label="Producción habitual" value={profile.typicalProduction} />
+        <InfoRow
+          label={isAgri ? 'Cultivo principal' : 'Producto / servicio'}
+          value={profile.cropType}
+        />
+        <InfoRow
+          label={isAgri ? 'Área de cultivo' : 'Capacidad / local'}
+          value={profile.cultivatedArea}
+        />
+        {isAgri && <InfoRow label="Tipo de suelo" value={profile.soilType} />}
+        {isAgri && <InfoRow label="N° de plantas" value={profile.plantCount} />}
+        <InfoRow
+          label={isAgri ? 'Producción habitual' : 'Volumen habitual'}
+          value={profile.typicalProduction}
+        />
         <InfoRow label="Infraestructura" value={profile.infrastructure} />
         <InfoRow label="Temporada" value={profile.season} />
       </SectionCard>
@@ -85,8 +95,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         title={t(language, 'secWater')}
       >
         <InfoRow label="Fuente" value={profile.waterSource} />
-        <InfoRow label="Sistema de riego" value={profile.irrigationSystem} />
-        <InfoRow label="Frecuencia / turno" value={profile.waterSchedule} />
+        <InfoRow
+          label={isAgri ? 'Sistema de riego' : 'Uso principal'}
+          value={profile.irrigationSystem}
+        />
+        <InfoRow
+          label={isAgri ? 'Frecuencia / turno' : 'Continuidad'}
+          value={profile.waterSchedule}
+        />
         <InfoRow label="Almacenamiento" value={profile.storage} />
         <InfoRow label="Disponibilidad" value={profile.waterAvailability} />
         <InfoRow label="Sensores" value={profile.sensors} />

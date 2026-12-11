@@ -16,6 +16,7 @@ import type { Language, ScreenId } from '../types';
 interface AppShellProps {
   screen: ScreenId;
   onNavigate: (screen: ScreenId) => void;
+  onLoginClick?: () => void;
   aiSource: 'gemini' | 'local';
   isAnalyzing: boolean;
   onRefreshAi: () => void;
@@ -44,6 +45,7 @@ const LANGUAGE_OPTIONS: { code: Language; name: string; sub: string }[] = [
 export const AppShell: React.FC<AppShellProps> = ({
   screen,
   onNavigate,
+  onLoginClick,
   aiSource,
   isAnalyzing,
   onRefreshAi,
@@ -111,7 +113,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             {screen === 'landing' && (
               <button
                 type="button"
-                onClick={() => onNavigate('home')}
+                onClick={() => (onLoginClick ? onLoginClick() : onNavigate('home'))}
                 className="px-3 py-1.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-800 hover:bg-gray-50 cursor-pointer"
               >
                 {t(language, 'login')}

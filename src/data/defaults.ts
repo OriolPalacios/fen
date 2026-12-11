@@ -493,6 +493,48 @@ export const CUSCO_PROVINCES = [
   'Urubamba',
 ];
 
+export const CUSCO_DISTRICTS_BY_PROVINCE: Record<string, string[]> = {
+  Cusco: ['Cusco', 'San Jerónimo', 'San Sebastián', 'Santiago', 'Wanchaq', 'Poroy', 'Saylla', 'Ccorca'],
+  Acomayo: ['Acomayo', 'Acopia', 'Acos', 'Mosoc Llacta', 'Pomacanchi', 'Rondocan', 'Sangarará'],
+  Anta: ['Anta', 'Ancahuasi', 'Cachimayo', 'Chinchaypujio', 'Huarocondo', 'Limatambo', 'Mollepata', 'Pucyura', 'Zurite'],
+  Calca: ['Calca', 'Coya', 'Lamay', 'Lares', 'Pisac', 'San Salvador', 'Taray', 'Yanatile'],
+  Canas: ['Yanaoca', 'Checca', 'Kunturkanki', 'Langui', 'Layo', 'Pampamarca', 'Quehue', 'Túpac Amaru'],
+  Canchis: ['Sicuani', 'Checacupe', 'Combapata', 'Marangani', 'Pitumarca', 'San Pablo', 'San Pedro', 'Tinta'],
+  Chumbivilcas: ['Santo Tomás', 'Capacmarca', 'Chamaca', 'Colquemarca', 'Livitaca', 'Llusco', 'Quiñota', 'Velille'],
+  Espinar: ['Espinar', 'Alto Pichigua', 'Condoroma', 'Coporaque', 'Ocoruro', 'Pallpata', 'Pichigua', 'Suyckutambo'],
+  'La Convención': ['Santa Ana (Quillabamba)', 'Echarate', 'Huayopata', 'Maranura', 'Ocobamba', 'Quellouno', 'Kimbiri', 'Pichari', 'Santa Teresa', 'Vilcabamba'],
+  Paruro: ['Paruro', 'Accha', 'Ccapi', 'Colcha', 'Huanoquite', 'Omacha', 'Paccaritambo', 'Pillpinto', 'Yaurisque'],
+  Paucartambo: ['Paucartambo', 'Caicay', 'Challabamba', 'Colquepata', 'Huancarani', 'Kosñipata'],
+  Quispicanchi: ['Urcos', 'Andahuaylillas', 'Camanti', 'Ccarhuayo', 'Ccatca', 'Cusipata', 'Huaro', 'Lucre', 'Marcapata', 'Ocongate', 'Oropesa', 'Quiquijana'],
+  Urubamba: ['Urubamba', 'Chinchero', 'Huayllabamba', 'Machupicchu', 'Maras', 'Ollantaytambo', 'Yucay'],
+};
+
+export const SECTOR_OPTIONS = [
+  'Agropecuario',
+  'Agroindustria y alimentos',
+  'Gastronomía / Restaurante',
+  'Turismo y hospedaje',
+  'Textil y artesanía',
+  'Transporte y logística',
+  'Comercio / Bodega',
+  'Servicios generales',
+] as const;
+
+export function isAgriSector(sector: string): boolean {
+  const s = (sector || '').toLowerCase();
+  return (
+    s.includes('agro') ||
+    s.includes('agríc') ||
+    s.includes('agric') ||
+    s.includes('ganad') ||
+    s.includes('café') ||
+    s.includes('cafe') ||
+    s.includes('cultiv') ||
+    s.includes('granja') ||
+    s.includes('campo')
+  );
+}
+
 export const SOIL_TYPES = [
   { value: 'Franco arenoso', hint: 'Drena rápido, requiere riegos cortos y frecuentes' },
   { value: 'Franco arcilloso', hint: 'Buena retención de agua y nutrientes' },
@@ -595,6 +637,195 @@ export const EMPTY_PROFILE: MypeProfile = {
   additionalNotes: '',
 };
 
+export const SECTOR_DEMO_PROFILES: Record<string, MypeProfile> = {
+  Agropecuario: DEFAULT_PROFILE,
+  'Gastronomía / Restaurante': {
+    ...EMPTY_PROFILE,
+    companyName: 'Picantería El Valle Cusco',
+    sector: 'Gastronomía / Restaurante',
+    province: 'Cusco',
+    district: 'San Sebastián',
+    community: 'Larapa',
+    activityType: 'Restaurante de comida típica cusqueña y delivery',
+    workers: '6',
+    phone: '+51 984 111 222',
+    cropType: 'Almuerzos típicos, chicharrón y sopas calientes',
+    soilType: 'No aplica',
+    cultivatedArea: '95 m² · 14 mesas',
+    cultivatedAreaValue: '95',
+    cultivatedAreaUnit: 'm²',
+    typicalProduction: '75 platos por día',
+    currentProductionRange: '60-80 platos/día',
+    season: 'Todo el año · pico viernes a domingo',
+    infrastructure: 'Cocina comercial, cámara fría y salón',
+    waterSource: 'Red pública SEDACUSCO',
+    irrigationSystem: 'Cocina, lavado de menaje y baños',
+    waterAvailability: 'Cortes programados por zonas',
+    waterSchedule: 'Continuo con bajas de presión en la tarde',
+    storage: 'Tanque Rotoplas 1 100 L',
+    sensors: 'Medidor de caudal estándar',
+    vulnerabilities: {
+      drought: true,
+      frost: false,
+      hail: false,
+      highTemp: false,
+      pests: false,
+      costIncrease: true,
+      supplyIssues: true,
+    },
+    additionalNotes:
+      'Atendemos almuerzos de 11:30 a 16:00 h. Compramos verduras y papa en el mercado de San Jerónimo cada martes y sábado. Si se corta el agua se frena el lavado de cocina.',
+  },
+  'Turismo y hospedaje': {
+    ...EMPTY_PROFILE,
+    companyName: 'Hospedaje & Tours Inti Valle',
+    sector: 'Turismo y hospedaje',
+    province: 'Urubamba',
+    district: 'Ollantaytambo',
+    community: 'Centro Histórico',
+    activityType: 'Alojamiento boutique y salidas guiadas al Valle Sagrado',
+    workers: '5',
+    phone: '+51 984 333 444',
+    cropType: '10 habitaciones + tours diarios',
+    soilType: 'No aplica',
+    cultivatedArea: '240 m² · 10 habitaciones',
+    cultivatedAreaValue: '240',
+    cultivatedAreaUnit: 'm²',
+    typicalProduction: '70 % ocupación semanal',
+    currentProductionRange: '55-75 % ocupación',
+    season: 'Abril a noviembre (temporada seca)',
+    infrastructure: 'Habitaciones con terma solar, lavandería y recepción',
+    waterSource: 'Red municipal / junta local',
+    irrigationSystem: 'Duchas, lavandería y limpieza',
+    waterAvailability: 'Presión baja en horas pico (06:00-09:00 h)',
+    waterSchedule: 'Todo el día · baja presión mañana',
+    storage: 'Tanque elevado 2 500 L',
+    sensors: 'Sin medidor inteligente',
+    vulnerabilities: {
+      drought: true,
+      frost: true,
+      hail: true,
+      highTemp: false,
+      pests: false,
+      costIncrease: true,
+      supplyIssues: false,
+    },
+    additionalNotes:
+      'Los huéspedes salen a tours a las 06:30 h y regresan a las 18:00 h. En noches frías necesitamos asegurar agua caliente y rutas seguras ante lluvias.',
+  },
+  'Textil y artesanía': {
+    ...EMPTY_PROFILE,
+    companyName: 'Taller Textil Andino Qosqo',
+    sector: 'Textil y artesanía',
+    province: 'Calca',
+    district: 'Pisac',
+    community: 'Barrio Textil',
+    activityType: 'Teñido natural, tejido en telar y venta de prendas de alpaca',
+    workers: '4',
+    phone: '+51 984 555 666',
+    cropType: 'Chompas, chales y ponchos de alpaca',
+    soilType: 'No aplica',
+    cultivatedArea: '70 m² · 4 telares',
+    cultivatedAreaValue: '70',
+    cultivatedAreaUnit: 'm²',
+    typicalProduction: '45 prendas por semana',
+    currentProductionRange: '35-50 prendas/sem',
+    season: 'Todo el año',
+    infrastructure: 'Área de teñido, secadero techado y tienda',
+    waterSource: 'Red comunitaria / municipal',
+    irrigationSystem: 'Teñido con tintes naturales y lavado de fibra',
+    waterAvailability: 'Intermitente en época seca',
+    waterSchedule: 'Lunes, miércoles y viernes',
+    storage: 'Cilindros de 600 L',
+    sensors: 'Sin medidor',
+    vulnerabilities: {
+      drought: true,
+      frost: false,
+      hail: true,
+      highTemp: false,
+      pests: false,
+      costIncrease: true,
+      supplyIssues: true,
+    },
+    additionalNotes:
+      'Teñimos con cochinilla y plantas locales los lunes y miércoles. Si llueve o hay mucha humedad las prendas demoran en secar y atrasa entregas a ferias.',
+  },
+  'Transporte y logística': {
+    ...EMPTY_PROFILE,
+    companyName: 'Transportes Sur Andino',
+    sector: 'Transporte y logística',
+    province: 'Cusco',
+    district: 'Wanchaq',
+    community: 'Zona Industrial',
+    activityType: 'Transporte turístico y carga ligera Cusco - Valle Sagrado',
+    workers: '7',
+    phone: '+51 984 777 888',
+    cropType: 'Traslado diario de pasajeros y carga',
+    soilType: 'No aplica',
+    cultivatedArea: '4 unidades (vans y camión ligero)',
+    cultivatedAreaValue: '4',
+    cultivatedAreaUnit: 'm²',
+    typicalProduction: '18 viajes por semana',
+    currentProductionRange: '14-20 viajes/sem',
+    season: 'Todo el año',
+    infrastructure: 'Cochera, zona de lavado y despacho',
+    waterSource: 'Red pública',
+    irrigationSystem: 'Lavado de unidades y limpieza de cochera',
+    waterAvailability: 'Restricción horaria nocturna',
+    waterSchedule: 'Diario · mañana',
+    storage: 'Tanque 1 000 L',
+    sensors: 'Sin medidor',
+    vulnerabilities: {
+      drought: false,
+      frost: true,
+      hail: true,
+      highTemp: false,
+      pests: false,
+      costIncrease: true,
+      supplyIssues: true,
+    },
+    additionalNotes:
+      'Salidas desde las 05:30 h hacia Ollantaytambo y Pisac. Lluvias intensas o neblina en ruta generan retrasos y mayor desgaste de frenos/llantas.',
+  },
+  'Comercio / Bodega': {
+    ...EMPTY_PROFILE,
+    companyName: 'Bodega & Minimarket San Blas',
+    sector: 'Comercio / Bodega',
+    province: 'Cusco',
+    district: 'Cusco',
+    community: 'San Blas',
+    activityType: 'Venta de abarrotes, frutas, bebidas y productos locales',
+    workers: '3',
+    phone: '+51 984 999 000',
+    cropType: 'Abarrotes, perecibles y bebidas',
+    soilType: 'No aplica',
+    cultivatedArea: '45 m² · local comercial',
+    cultivatedAreaValue: '45',
+    cultivatedAreaUnit: 'm²',
+    typicalProduction: '90 ventas por día',
+    currentProductionRange: '80-100 ventas/día',
+    season: 'Todo el año',
+    infrastructure: '2 congeladoras, exhibidores y almacén seco',
+    waterSource: 'Red pública SEDACUSCO',
+    irrigationSystem: 'Limpieza de local y servicios higiénicos',
+    waterAvailability: 'Cortes eventuales en zona alta',
+    waterSchedule: 'Continuo',
+    storage: 'Bidones de respaldo (200 L)',
+    sensors: 'Sin medidor',
+    vulnerabilities: {
+      drought: true,
+      frost: false,
+      hail: false,
+      highTemp: true,
+      pests: false,
+      costIncrease: true,
+      supplyIssues: true,
+    },
+    additionalNotes:
+      'Recibimos mercadería fresca lunes y jueves. Si hace calor en el local se malogran frutas y lácteos rápido; en lluvias bajan las visitas a pie.',
+  },
+};
+
 export const DEFAULT_WHATSAPP_PREFS: WhatsappPrefs = {
   alerts: ['Estrés hídrico', 'Turnos de agua', 'Heladas'],
   frequency: 'Solo alertas prioritarias',
@@ -677,8 +908,224 @@ export function generateLocalFallbackAnalysis(
 
   const pulseWaterSaved = Math.max(80, Math.round(areaSqm * (totalRainNext3 >= 3 ? 0.55 : 0.35)));
   const mulchWaterSaved = Math.max(60, Math.round(areaSqm * 0.25));
-  const pestsGuide = buildDefaultPestsGuide(profile, weather, language);
+  const isAgri = isAgriSector(profile.sector);
+  const pestsGuide = isAgri ? buildDefaultPestsGuide(profile, weather, language) : [];
   const irrigationPlan = buildDefaultIrrigationPlan(profile, weather, language);
+
+  if (!isAgri) {
+    const sectorName = profile.sector || 'Comercio / Servicios';
+    const offer = profile.cropType || profile.activityType || 'tu actividad';
+    const waterUse = profile.irrigationSystem || 'operación diaria';
+    const notesSnippet = profile.additionalNotes
+      ? profile.additionalNotes.slice(0, 100)
+      : 'operación diaria con clientes y proveedores';
+    const savedBizLiters = Math.max(120, Math.round(areaSqm * 1.2));
+
+    return {
+      generatedAt: new Date().toISOString(),
+      source: 'local',
+      heroAlert: {
+        riskLevel: totalRainNext3 >= 4 || minTemp7 <= 3 ? 'Alto' : 'Moderado',
+        category: sectorName.toUpperCase(),
+        title: `Plan preventivo para ${company} (${weather.locationLabel})`,
+        description: `Se esperan máx. ${maxTemp7}°C, mín. ${minTemp7}°C y ${totalRainNext3.toFixed(
+          1
+        )} mm de lluvia en 72 h. Protege tu continuidad operativa en ${offer} asegurando agua (${profile.storage}) y entregas.`,
+        nextTurnLabel: schedule,
+      },
+      risks: [
+        {
+          id: 'water-cut',
+          title: 'Continuidad de agua',
+          level: hasNoStorage ? 'Alto' : 'Moderado',
+          summary: `Uso principal en ${waterUse} con ${profile.storage.toLowerCase()} (${profile.waterSource}).`,
+          recommendedAction:
+            'Mantén reserva mínima para 24 h de operación y optimiza grifos/lavado.',
+          variables: `Fuente ${profile.waterSource}, almacenamiento ${profile.storage}.`,
+          impact: `Un corte imprevisto detiene ${offer} y afecta atención al cliente.`,
+          uncertainty: 'Programación exacta de cortes de red local.',
+        },
+        {
+          id: 'rain-access',
+          title: 'Lluvias y accesos',
+          level: totalRainNext3 >= 4 ? 'Alto' : 'Moderado',
+          summary: `Se proyectan ${totalRainNext3.toFixed(1)} mm de lluvia en las próximas 72 h.`,
+          recommendedAction:
+            'Adelanta recepción de insumos/compras antes de tardes lluviosas y protege accesos.',
+          variables: `Precipitación acumulada 72 h (${totalRainNext3.toFixed(1)} mm) y viento ${weather.current.windSpeed} km/h.`,
+          impact: 'Demoras en entregas, menor flujo de clientes o humedad en almacén.',
+          uncertainty: 'Intensidad horaria de lluvias en rutas de acceso.',
+        },
+        {
+          id: 'cold-comfort',
+          title: 'Frío y confort térmico',
+          level: minTemp7 <= 3 ? 'Alto' : 'Moderado',
+          summary: `Mínimas nocturnas de ${minTemp7}°C proyectadas en ${weather.locationLabel}.`,
+          recommendedAction:
+            'Asegura aislamiento de tuberías, agua caliente o stock de productos de temporada fría.',
+          variables: `Mínima exterior de ${minTemp7}°C.`,
+          impact: 'Mayor consumo energético o incomodidad para clientes/personal.',
+          uncertainty: 'Sensación térmica en el local u horario de salida.',
+        },
+        {
+          id: 'high-temp',
+          title: 'Calor y conservación',
+          level: maxTemp7 >= 23 ? 'Moderado' : 'Bajo',
+          summary: `Máximas de hasta ${maxTemp7}°C pueden afectar cadena de frío o secado.`,
+          recommendedAction:
+            'Revisa sellado de refrigeración y ventilación del almacén al mediodía.',
+          variables: `Máxima de ${maxTemp7}°C y humedad ${weather.current.humidity}%.`,
+          impact: 'Merma de perecibles o sobrecarga de equipos de frío.',
+          uncertainty: 'Temperatura interna del área de almacén.',
+        },
+        {
+          id: 'supply',
+          title: 'Abastecimiento y costos',
+          level: profile.vulnerabilities.supplyIssues ? 'Moderado' : 'Bajo',
+          summary: 'Posibles variaciones en precios o llegada de insumos clave desde proveedores.',
+          recommendedAction:
+            'Confirma pedidos con 24 h de anticipación y ten un proveedor alterno.',
+          variables: `Actividad: ${offer} y vulnerabilidad declarada.`,
+          impact: 'Quiebre de stock o alza de costos unitarios.',
+          uncertainty: 'Disponibilidad en mercados mayoristas.',
+        },
+        {
+          id: 'infra',
+          title: 'Infraestructura y equipos',
+          level: 'Bajo',
+          summary: `Operación sobre ${profile.infrastructure || 'local comercial'}.`,
+          recommendedAction:
+            'Revisa canaletas, conexiones eléctricas y reservorios antes de lluvias.',
+          variables: `Infraestructura: ${profile.infrastructure || 'local'}.`,
+          impact: 'Filtraciones o paradas de equipos.',
+          uncertainty: 'Estado actual de techos y desagües.',
+        },
+      ],
+      actions: [
+        {
+          id: 'act-1',
+          priority: 'Alta',
+          title: `Asegurar continuidad operativa y reserva de agua en ${company}`,
+          description: `Para ${offer} (${waterUse}), mantén lleno tu almacenamiento (${profile.storage}) e instala aireadores de bajo flujo o válvulas de cierre rápido para reducir desperdicio.`,
+          whyPriority: `Con ${profile.waterAvailability || 'posibles cortes'}, asegurar 24 h de agua evita detener la atención al público.`,
+          when: 'Esta semana',
+          resources: 'Aireadores económicos, checklist de llaves y reserva limpia',
+          cost: 'S/ 30 - S/ 90',
+          feasibility: 'Alta · rápida implementación',
+          technicalSource: 'SUNASS · PRODUCE · GORE Cusco',
+          estimatedWaterSavedLiters: savedBizLiters,
+          impactSummary: `Ahorra aprox. ${savedBizLiters} L/semana y reduce el recibo mensual.`,
+          howToApplySteps: [
+            `Mide cuánta agua consume ${waterUse} en un día pico y verifica el llenado de ${profile.storage}.`,
+            'Coloca reductores/aireadores en caños de lavado y repara cualquier goteo.',
+            'Define un protocolo de lavado por tandas para no dejar caños abiertos.',
+          ],
+        },
+        {
+          id: 'act-2',
+          priority: 'Alta',
+          title: `Sincronizar compras, entregas y horarios con el pronóstico (${totalRainNext3.toFixed(1)} mm)`,
+          description: `Considerando tus funciones ("${notesSnippet}"), programa traslados y abastecimiento en las mañanas despejadas y protege mercadería/equipos ante lluvias de tarde y mínimas de ${minTemp7}°C.`,
+          whyPriority: `Evita retrasos logísticos, mermas por humedad/calor y protege la puntualidad con tus clientes.`,
+          when: 'Diario · planificación semanal',
+          resources: 'Checklist de proveedores y empaque impermeable',
+          cost: 'S/ 0',
+          feasibility: 'Alta',
+          technicalSource: 'SENAMHI · MINCETUR · INDECI',
+          estimatedWaterSavedLiters: 0,
+          impactSummary: 'Evita retrasos, mermas y pérdidas operativas por clima.',
+          howToApplySteps: [
+            'Revisa el pronóstico de 7 días cada domingo antes de confirmar pedidos o viajes.',
+            'Adelanta carga, compras o secado entre 07:00 y 12:00 h cuando hay menos probabilidad de lluvia.',
+            'Acondiciona una zona seca/ventilada para insumos o productos terminados.',
+          ],
+        },
+        {
+          id: 'act-3',
+          priority: 'Media',
+          title: `Control de energía, cadena de frío y confort para ${sectorName}`,
+          description: `Ajusta refrigeración/ventilación ante máximas de ${maxTemp7}°C y protege tuberías o ambientes de atención frente a noches de ${minTemp7}°C.`,
+          whyPriority: `Reduce el gasto eléctrico y mejora la experiencia del cliente o la conservación de tus insumos.`,
+          when: 'Revisión semanal',
+          resources: 'Limpieza de sellos/filtros y termómetro de ambiente',
+          cost: 'S/ 0 - S/ 40',
+          feasibility: 'Alta',
+          technicalSource: 'PRODUCE · GORE Cusco',
+          estimatedWaterSavedLiters: 0,
+          impactSummary: 'Menor consumo eléctrico y cero merma de insumos.',
+          howToApplySteps: [
+            'Limpia los jebes y rejillas de tus congeladoras/equipos térmicos.',
+            'Abre ventilación natural entre 10:00 y 15:00 h y cierra antes del frío nocturno.',
+            'Registra temperaturas críticas si manejas alimentos o insumos sensibles.',
+          ],
+        },
+      ],
+      whatsappPreview: `Hola, ${company} (${sectorName}). Clima Cusco: máx ${maxTemp7}°C, mín ${minTemp7}°C y ${totalRainNext3.toFixed(
+        1
+      )} mm en 72 h. Mantén tu reserva de agua (${profile.storage}) y programa entregas/compras temprano.`,
+      simulatorAdvice: {
+        base: `Con 100% de suministro en ${company}, implementa lavado por tandas y aireadores para bajar consumo sin afectar a tus clientes.`,
+        minus20: `Ante -20% de agua, prioriza agua potable para producción/atención directa y reutiliza agua de enjuague para limpieza de pisos.`,
+        minus40: `Ante -40% de corte, activa tu reserva (${profile.storage}), usa descartables biodegradables si aplica y coordina cisterna de respaldo.`,
+      },
+      trainingHighlights: [
+        {
+          id: 'tr-1',
+          title: `Ahorro de agua y costos en ${sectorName}`,
+          format: 'Microcurso · 10 min',
+          duration: '10 min',
+          reason: `Adaptado a ${offer}`,
+          priorityLabel: 'Prioridad para tu negocio',
+        },
+        {
+          id: 'tr-2',
+          title: 'Plan de continuidad ante lluvias y cortes en Cusco',
+          format: 'Guía descargable',
+          duration: '8 min',
+          reason: 'Protege entregas y atención al cliente',
+          priorityLabel: 'Continuidad operativa',
+        },
+        {
+          id: 'tr-3',
+          title: 'Control de mermas y cadena de frío/almacén',
+          format: 'Video · 6 min',
+          duration: '6 min',
+          reason: `Ante máximas de ${maxTemp7}°C`,
+          priorityLabel: 'Eficiencia MYPE',
+        },
+      ],
+      pestsGuide: [],
+      irrigationPlan: {
+        currentMethod: waterUse,
+        recommendedMethod: `Sistema de ahorro hídrico operativo (${sectorName})`,
+        headline: `Reduce hasta 35% el consumo de agua en ${company}`,
+        whyOptimal: `Con grifos de cierre automático/aireadores, lavado por tandas y reserva segura (${profile.storage}), mantienes operando ${offer} incluso en días de corte.`,
+        savings: {
+          waterLitersPerWeek: savedBizLiters,
+          waterPercentLabel: '~30 - 35 %',
+          timeHoursPerWeek: '2 - 3 h/sem',
+          moneySolesPerMonth: 'S/ 65 - S/ 140/mes',
+        },
+        estimatedInvestment: 'S/ 45 - S/ 160 (aireadores y válvulas)',
+        requiredMaterials: [
+          'Aireadores / reductores de caudal para caños',
+          'Válvulas de cierre rápido o pedal (si aplica)',
+          'Baldes medidores para lavado por tandas',
+          'Tapa y limpieza periódica de tanque de reserva',
+        ],
+        implementationSteps: [
+          `Identifica los 2 puntos de mayor consumo en ${waterUse}.`,
+          'Instala aireadores económicos en los grifos principales (toma 10 minutos).',
+          'Reemplaza el lavado bajo chorro continuo por tandas en recipientes medidos.',
+          'Verifica cada viernes el nivel de tu reserva de agua y limpia el filtro de entrada.',
+        ],
+        trainingGuideTitle: `Guía operativa de ahorro de agua para ${sectorName}`,
+        trainingGuideIntro: `Pasos prácticos para ${company} en ${weather.locationLabel} (${offer}).`,
+        localZoneNotes: `En ${weather.locationLabel}, los cortes de red suelen coincidir con tardes secas o trabajos de mantenimiento; tener reserva limpia garantiza atención continua.`,
+        technicalSource: 'SUNASS · PRODUCE · GORE Cusco',
+      },
+    };
+  }
 
   const isDry = totalRainNext3 < 2;
   const isHot = maxTemp7 >= 22;

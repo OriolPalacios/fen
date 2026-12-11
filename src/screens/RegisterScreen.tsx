@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Briefcase,
   Check,
   ClipboardList,
   Droplets,
+  Info,
   MapPin,
   Plus,
   Ruler,
@@ -12,12 +14,15 @@ import {
 import {
   AREA_PRESETS,
   AREA_UNITS,
+  CUSCO_DISTRICTS_BY_PROVINCE,
   CUSCO_PROVINCES,
   DEFAULT_PROFILE,
   EMPTY_PROFILE,
+  SECTOR_OPTIONS,
   SOIL_TYPES,
   VULNERABILITY_LABELS,
   formatCultivatedArea,
+  isAgriSector,
   parseAreaToSquareMeters,
 } from '../data/defaults';
 import { t } from '../i18n/translations';
@@ -38,7 +43,7 @@ const STEP_META = [
   { num: 5 as const, label: 'Extra' },
 ];
 
-const NOTE_SNIPPETS = [
+const AGRI_NOTE_SNIPPETS = [
   {
     label: 'Fumigación semanal',
     text: 'Se fumigan las plantas cada semana con insecticida/preventivo.',
@@ -57,11 +62,46 @@ const NOTE_SNIPPETS = [
   },
 ];
 
-const CROP_PRESETS = ['Fresa', 'Papa nativa', 'Maíz', 'Hortalizas', 'Quinua'];
-const IRRIGATION_PRESETS = ['Goteo', 'Aspersión', 'Gravedad', 'Manual'];
-const SCHEDULE_PRESETS = ['Semanal · domingo', 'Cada 3 días', 'Diario', 'Quincenal'];
+const BIZ_NOTE_SNIPPETS = [
+  {
+    label: 'Horario pico',
+    text: 'Mayor atención al público entre 11:00 y 16:00 h (fines de semana pico).',
+  },
+  {
+    label: 'Cadena de frío / insumos',
+    text: 'Compramos insumos frescos martes y viernes; usamos congeladoras.',
+  },
+  {
+    label: 'Rutas / traslados',
+    text: 'Salidas tempranas desde las 05:30 h hacia Valle Sagrado / Cusco.',
+  },
+  {
+    label: 'Cortes de agua',
+    text: 'Cuando baja la presión o hay corte en la tarde se frena el lavado.',
+  },
+];
+
+const CROP_PRESETS = [
+  'Fresa',
+  'Café',
+  'Papa nativa',
+  'Maíz',
+  'Hortalizas',
+  'Quinua',
+  'Cacao',
+  'Palta',
+];
+const IRRIGATION_PRESETS = ['Goteo', 'Gravedad', 'Aspersión', 'Manual'];
+const BIZ_WATER_USE_PRESETS = [
+  'Cocina, lavado y baños',
+  'Duchas, lavandería y limpieza',
+  'Teñido y lavado de fibra',
+  'Lavado de unidades',
+];
+const SCHEDULE_PRESETS = ['Semanal · domingo', 'Cada 3 días', 'Diario', 'Continuo'];
 const STORAGE_PRESETS = [
   'Sin reservorio propio',
+  'Tanque 1 100 L',
   'Tanque 2 500 L',
   'Reservorio propio',
 ];
@@ -71,13 +111,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   language,
   onComplete,
 }) => {
-  const stepLabels = [
-    t(language, 'stepCompany'),
-    t(language, 'stepCrop'),
-    t(language, 'stepWater'),
-    t(language, 'stepRisks'),
-    t(language, 'stepExtra'),
-  ];
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(() => {
     const draft = loadRegisterDraft();
     return draft?.step ?? 1;
@@ -86,7 +119,29 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     const draft = loadRegisterDraft();
     return draft?.form ?? initialProfile;
   });
+  const [showCommunityHelp, setShowCommunityHelp] = useState(false);
+
+  const isCustomSector =
+    form.sector !== '' &&
+    !SECTOR_OPTIONS.some((s) => s.toLowerCase() === form.sector.toLowerCase());
+  const [customSectorMode, setCustomSectorMode] = useState(isCustomSector);
+
+  const provinceDistricts = CUSCO_DISTRICTS_BY_PROVINCE[form.province] ?? [];
+  const isCustomDistrict =
+    form.district !== '' &&
+    !provinceDistricts.some((d) => d.toLowerCase() === form.district.toLowerCase());
+  const [customDistrictMode, setCustomDistrictMode] = useState(isCustomDistrict);
+
   const topRef = useRef<HTMLDivElement>(null);
+  const isAgri = isAgriSector(form.sector);
+
+  const stepLabels = [
+    t(language, 'stepCompany'),
+    isAgri ? t(language, 'stepCrop') : 'Operación',
+    t(language, 'stepWater'),
+    t(language, 'stepRisks'),
+    t(language, 'stepExtra'),
+  ];
 
   useEffect(() => {
     saveRegisterDraft({ step, form });
@@ -119,13 +174,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     }));
   };
 
-  const selectedSoilHint =
-    SOIL_TYPES.find((s) => s.value === form.soilType)?.hint ??
-    'Se ajustará el plan de riego según este tipo de suelo';
-
-  const selectedVulnCount = Object.values(form.vulnerabilities).filter(Boolean).length;
-  const areaSqm = form.cultivatedAreaValue ? parseAreaToSquareMeters(form) : 0;
-
   const appendNoteSnippet = (text: string) => {
     setForm((prev) => {
       const current = prev.additionalNotes.trim();
@@ -136,6 +184,14 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       };
     });
   };
+
+  const selectedSoilHint =
+    SOIL_TYPES.find((s) => s.value === form.soilType)?.hint ??
+    'Se ajustará el plan de riego según este tipo de suelo';
+
+  const selectedVulnCount = Object.values(form.vulnerabilities).filter(Boolean).length;
+  const areaSqm = form.cultivatedAreaValue ? parseAreaToSquareMeters(form) : 0;
+  const snippets = isAgri ? AGRI_NOTE_SNIPPETS : BIZ_NOTE_SNIPPETS;
 
   return (
     <div ref={topRef} className="space-y-4">
@@ -148,14 +204,22 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setForm(DEFAULT_PROFILE)}
-              className="text-[11px] font-medium underline text-emerald-200 hover:text-white cursor-pointer"
+              onClick={() => {
+                setForm(DEFAULT_PROFILE);
+                setCustomSectorMode(false);
+                setCustomDistrictMode(false);
+              }}
+              className="text-[11px] font-medium underline text-lime-200 hover:text-white cursor-pointer"
             >
               {t(language, 'loadDemo')}
             </button>
             <button
               type="button"
-              onClick={() => setForm(EMPTY_PROFILE)}
+              onClick={() => {
+                setForm(EMPTY_PROFILE);
+                setCustomSectorMode(false);
+                setCustomDistrictMode(false);
+              }}
               className="text-[11px] font-medium underline text-emerald-200/80 hover:text-white cursor-pointer"
             >
               {t(language, 'clearForm')}
@@ -198,7 +262,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
       {/* Step 1: Tu empresa */}
       {step === 1 && (
-        <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-4">
+        <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-4">
           <div className="flex items-start gap-2.5">
             <span className="w-9 h-9 rounded-2xl bg-[#E4F4EA] text-[#12372A] flex items-center justify-center shrink-0">
               <MapPin className="w-4 h-4" />
@@ -212,12 +276,50 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           </div>
 
           <InputField
-            label="Nombre de tu MYPE o finca"
+            label="Nombre de tu MYPE o negocio"
             value={form.companyName}
-            placeholder="Ej. Delifressiorganic"
+            placeholder="Ej. Delifressiorganic / Café Valle Sur / Picantería Cusco"
             onChange={(v) => updateField('companyName', v)}
           />
 
+          {/* Sector / Rubro con lista amplia + Otro */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-gray-700">
+              Sector o rubro
+            </label>
+            <select
+              value={customSectorMode ? '__OTHER__' : form.sector}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '__OTHER__') {
+                  setCustomSectorMode(true);
+                  updateField('sector', '');
+                } else {
+                  setCustomSectorMode(false);
+                  updateField('sector', val);
+                }
+              }}
+              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-900 focus:outline-none focus:border-[#12372A] focus:bg-white"
+            >
+              {SECTOR_OPTIONS.map((sec) => (
+                <option key={sec} value={sec}>
+                  {sec}
+                </option>
+              ))}
+              <option value="__OTHER__">Otro (especificar)</option>
+            </select>
+            {customSectorMode && (
+              <input
+                type="text"
+                value={form.sector}
+                placeholder="Escribe tu sector o rubro (ej. Carpintería, Panadería)"
+                onChange={(e) => updateField('sector', e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50/40 text-sm text-gray-900 focus:outline-none focus:border-[#12372A] focus:bg-white"
+              />
+            )}
+          </div>
+
+          {/* Provincia + Distrito (con lista por provincia + Otro) */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
               <label className="block text-xs font-medium text-gray-700">
@@ -225,7 +327,16 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               </label>
               <select
                 value={form.province}
-                onChange={(e) => updateField('province', e.target.value)}
+                onChange={(e) => {
+                  const nextProv = e.target.value;
+                  const nextList = CUSCO_DISTRICTS_BY_PROVINCE[nextProv] ?? [];
+                  setForm((prev) => ({
+                    ...prev,
+                    province: nextProv,
+                    district: nextList[0] ?? '',
+                  }));
+                  setCustomDistrictMode(false);
+                }}
                 className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-900 focus:outline-none focus:border-[#12372A] focus:bg-white"
               >
                 {CUSCO_PROVINCES.map((prov) => (
@@ -236,35 +347,91 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               </select>
             </div>
 
-            <InputField
-              label="Distrito"
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-gray-700">
+                Distrito
+              </label>
+              <select
+                value={customDistrictMode ? '__OTHER__' : form.district}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__OTHER__') {
+                    setCustomDistrictMode(true);
+                    updateField('district', '');
+                  } else {
+                    setCustomDistrictMode(false);
+                    updateField('district', val);
+                  }
+                }}
+                className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-900 focus:outline-none focus:border-[#12372A] focus:bg-white"
+              >
+                {!form.district && <option value="">Selecciona...</option>}
+                {provinceDistricts.map((dist) => (
+                  <option key={dist} value={dist}>
+                    {dist}
+                  </option>
+                ))}
+                <option value="__OTHER__">Otro (especificar)</option>
+              </select>
+            </div>
+          </div>
+
+          {customDistrictMode && (
+            <input
+              type="text"
               value={form.district}
-              placeholder="Ej. San Jerónimo"
-              onChange={(v) => updateField('district', v)}
+              placeholder="Escribe el nombre de tu distrito o localidad"
+              onChange={(e) => updateField('district', e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50/40 text-sm text-gray-900 focus:outline-none focus:border-[#12372A] focus:bg-white"
+            />
+          )}
+
+          {/* Comunidad / Barrio / Zona con botón ⓘ */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-gray-700">
+                Comunidad, barrio o sector (opcional)
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowCommunityHelp((v) => !v)}
+                aria-label="¿Qué es comunidad o sector?"
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                  showCommunityHelp
+                    ? 'bg-[#12372A] text-white'
+                    : 'bg-[#E4F4EA] text-[#12372A]'
+                }`}
+              >
+                <Info className="w-3 h-3" />
+                ¿Qué pongo aquí?
+              </button>
+            </div>
+
+            {showCommunityHelp && (
+              <p className="text-xs text-[#0F3D2E] bg-lime-50 border border-lime-200 rounded-xl p-2.5 leading-relaxed">
+                Indica el nombre de la <strong>comunidad campesina, anexo, valle o barrio/urbanización</strong> donde está tu chacra o local (ej. <em>Pillao Matao, Larapa, San Blas, Valle Sagrado</em>). Sirve para afinar las alertas locales.
+              </p>
+            )}
+
+            <input
+              type="text"
+              value={form.community}
+              placeholder="Ej. Pillao Matao, Larapa, San Blas o dejar vacío"
+              onChange={(e) => updateField('community', e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-900 focus:outline-none focus:border-[#12372A] focus:bg-white"
             />
           </div>
 
           <InputField
-            label="Actividad principal"
+            label="Actividad principal (describe qué haces)"
             value={form.activityType}
-            placeholder="Ej. Producción de fresas y derivados"
+            placeholder={
+              isAgri
+                ? 'Ej. Producción de café de altura, fresas y derivados'
+                : 'Ej. Restaurante de comida típica / Alojamiento y tours / Bodega'
+            }
             onChange={(v) => updateField('activityType', v)}
           />
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <InputField
-              label="Sector"
-              value={form.sector}
-              placeholder="Ej. Agropecuario"
-              onChange={(v) => updateField('sector', v)}
-            />
-            <InputField
-              label="Comunidad (opcional)"
-              value={form.community}
-              placeholder="Ej. Pillao Matao"
-              onChange={(v) => updateField('community', v)}
-            />
-          </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <InputField
@@ -283,9 +450,9 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         </div>
       )}
 
-      {/* Step 2: Tu producción */}
-      {step === 2 && (
-        <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-4">
+      {/* Step 2: Tu producción (Agro) OR Tu operación (No-Agro) */}
+      {step === 2 && isAgri && (
+        <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-4">
           <div className="flex items-start gap-2.5">
             <span className="w-9 h-9 rounded-2xl bg-[#E4F4EA] text-[#12372A] flex items-center justify-center shrink-0">
               <Sprout className="w-4 h-4" />
@@ -298,7 +465,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             </div>
           </div>
 
-          {/* Cultivo principal + chips rápidos */}
+          {/* Cultivo principal + chips rápidos (incluye Café) */}
           <div className="space-y-2">
             <label className="block text-xs font-medium text-gray-700">
               Cultivo principal
@@ -325,7 +492,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             <input
               type="text"
               value={form.cropType}
-              placeholder="O escribe otro cultivo (ej. Palta, Tomate, Flores)"
+              placeholder="O escribe otro cultivo (ej. Flores, Tomate, Aguaymanto)"
               onChange={(e) => updateField('cropType', e.target.value)}
               className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-900 focus:outline-none focus:border-[#12372A] focus:bg-white"
             />
@@ -460,41 +627,114 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         </div>
       )}
 
-      {/* Step 3: Cómo accedes al agua */}
+      {step === 2 && !isAgri && (
+        <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-4">
+          <div className="flex items-start gap-2.5">
+            <span className="w-9 h-9 rounded-2xl bg-[#E4F4EA] text-[#12372A] flex items-center justify-center shrink-0">
+              <Briefcase className="w-4 h-4" />
+            </span>
+            <div>
+              <h1 className="text-lg font-bold text-gray-900">
+                Tu operación y oferta
+              </h1>
+              <p className="text-xs text-gray-500">
+                Personalizamos las recomendaciones para tu rubro ({form.sector}).
+              </p>
+            </div>
+          </div>
+
+          <InputField
+            label="Producto o servicio principal que ofreces"
+            value={form.cropType}
+            placeholder="Ej. Menú criollo, habitaciones, prendas de alpaca, traslados..."
+            onChange={(v) => updateField('cropType', v)}
+          />
+
+          <InputField
+            label="Tamaño o capacidad del local / flota"
+            value={form.cultivatedArea}
+            placeholder="Ej. 80 m² · 12 mesas / 10 habitaciones / 4 unidades"
+            onChange={(v) => {
+              const num = eOrMatch(v);
+              setForm((prev) => ({
+                ...prev,
+                cultivatedArea: v,
+                cultivatedAreaValue: num,
+                cultivatedAreaUnit: 'm²',
+              }));
+            }}
+          />
+
+          <InputField
+            label="Volumen habitual de atención o producción"
+            value={form.typicalProduction}
+            placeholder="Ej. 70 platos/día · 40 prendas/sem · 18 viajes/sem"
+            onChange={(v) => updateField('typicalProduction', v)}
+          />
+
+          <InputField
+            label="Infraestructura y equipos clave"
+            value={form.infrastructure}
+            placeholder="Ej. Cocina y congeladoras / Telares y secadero / Local comercial"
+            onChange={(v) => updateField('infrastructure', v)}
+          />
+
+          <InputField
+            label="Temporada o días de mayor demanda"
+            value={form.season}
+            placeholder="Ej. Fines de semana / Abril a noviembre"
+            onChange={(v) => updateField('season', v)}
+          />
+        </div>
+      )}
+
+      {/* Step 3: Agua */}
       {step === 3 && (
-        <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-4">
+        <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-4">
           <div className="flex items-start gap-2.5">
             <span className="w-9 h-9 rounded-2xl bg-[#E4F4EA] text-[#12372A] flex items-center justify-center shrink-0">
               <Droplets className="w-4 h-4" />
             </span>
             <div>
               <h1 className="text-lg font-bold text-gray-900">
-                {t(language, 'regStep3Title')}
+                {isAgri ? t(language, 'regStep3Title') : 'Agua y continuidad operativa'}
               </h1>
-              <p className="text-xs text-gray-500">{t(language, 'regStep3Sub')}</p>
+              <p className="text-xs text-gray-500">
+                {isAgri
+                  ? t(language, 'regStep3Sub')
+                  : 'Cuéntanos cómo abasteces tu negocio para prevenir cortes o alzas.'}
+              </p>
             </div>
           </div>
 
           <InputField
             label="Fuente de agua"
             value={form.waterSource}
-            placeholder="Ej. Red comunitaria, manantial, río"
+            placeholder={
+              isAgri
+                ? 'Ej. Red comunitaria, manantial, río'
+                : 'Ej. Red pública SEDACUSCO, cisterna, junta local'
+            }
             onChange={(v) => updateField('waterSource', v)}
           />
 
           <ChipInputGroup
-            label="Sistema de riego"
-            presets={IRRIGATION_PRESETS}
+            label={isAgri ? 'Sistema de riego' : 'Uso principal del agua en tu negocio'}
+            presets={isAgri ? IRRIGATION_PRESETS : BIZ_WATER_USE_PRESETS}
             value={form.irrigationSystem}
-            placeholder="Ej. Goteo, aspersión, gravedad"
+            placeholder={
+              isAgri
+                ? 'Ej. Goteo, gravedad, aspersión'
+                : 'Ej. Cocina, lavado, baños, teñido...'
+            }
             onChange={(v) => updateField('irrigationSystem', v)}
           />
 
           <ChipInputGroup
-            label="Frecuencia y turno de agua"
+            label={isAgri ? 'Frecuencia y turno de agua' : 'Continuidad u horario de corte'}
             presets={SCHEDULE_PRESETS}
             value={form.waterSchedule}
-            placeholder="Ej. Semanal · domingo"
+            placeholder="Ej. Semanal · domingo / Continuo"
             onChange={(v) => updateField('waterSchedule', v)}
           />
 
@@ -502,29 +742,22 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             label="Almacenamiento"
             presets={STORAGE_PRESETS}
             value={form.storage}
-            placeholder="Ej. Sin reservorio propio"
+            placeholder="Ej. Sin reservorio propio / Tanque 1 100 L"
             onChange={(v) => updateField('storage', v)}
           />
 
           <InputField
-            label="Disponibilidad / caudal (opcional)"
+            label="Disponibilidad o presión (opcional)"
             value={form.waterAvailability}
-            placeholder="Ej. Intermitente · volumen por confirmar"
+            placeholder="Ej. Intermitente · baja presión en la tarde"
             onChange={(v) => updateField('waterAvailability', v)}
-          />
-
-          <InputField
-            label="Sensores o medición (opcional)"
-            value={form.sensors}
-            placeholder="Ej. Sin sensor de humedad"
-            onChange={(v) => updateField('sensors', v)}
           />
         </div>
       )}
 
       {/* Step 4: Tus vulnerabilidades */}
       {step === 4 && (
-        <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3.5">
+        <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5">
               <span className="w-9 h-9 rounded-2xl bg-[#E4F4EA] text-[#12372A] flex items-center justify-center shrink-0">
@@ -543,33 +776,35 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           </div>
 
           <div className="space-y-2">
-            {VULNERABILITY_LABELS.map(({ key, label }) => {
-              const active = form.vulnerabilities[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => toggleVuln(key)}
-                  className={`w-full p-3.5 rounded-2xl border flex items-center justify-between text-left transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#E4F4EA]/70 border-emerald-300'
-                      : 'bg-gray-50/70 border-gray-200 hover:bg-gray-100/70'
-                  }`}
-                >
-                  <span className="text-sm font-semibold text-gray-900">{label}</span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+            {VULNERABILITY_LABELS.filter(({ key }) => isAgri || key !== 'pests').map(
+              ({ key, label }) => {
+                const active = form.vulnerabilities[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => toggleVuln(key)}
+                    className={`w-full p-3.5 rounded-2xl border flex items-center justify-between text-left transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#12372A] text-white'
-                        : 'bg-white text-gray-500 border border-gray-200'
+                        ? 'bg-[#E4F4EA]/70 border-emerald-300'
+                        : 'bg-gray-50/70 border-gray-200 hover:bg-gray-100/70'
                     }`}
                   >
-                    {active && <Check className="w-3 h-3" />}
-                    {active ? 'Reportado' : 'Sin dato'}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="text-sm font-semibold text-gray-900">{label}</span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                        active
+                          ? 'bg-[#12372A] text-white'
+                          : 'bg-white text-gray-500 border border-gray-200'
+                      }`}
+                    >
+                      {active && <Check className="w-3 h-3" />}
+                      {active ? 'Reportado' : 'Sin dato'}
+                    </span>
+                  </button>
+                );
+              }
+            )}
           </div>
         </div>
       )}
@@ -577,7 +812,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       {/* Step 5: Información adicional */}
       {step === 5 && (
         <div className="space-y-4">
-          <div className="bg-white rounded-3xl p-4 border border-gray-200/80 space-y-3.5">
+          <div className="bg-white rounded-3xl p-4 border border-emerald-950/10 shadow-sm space-y-3.5">
             <div className="flex items-start gap-2.5">
               <span className="w-9 h-9 rounded-2xl bg-[#E4F4EA] text-[#12372A] flex items-center justify-center shrink-0">
                 <ClipboardList className="w-4 h-4" />
@@ -595,7 +830,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 Toca para agregar ejemplos rápidos:
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {NOTE_SNIPPETS.map((s) => (
+                {snippets.map((s) => (
                   <button
                     key={s.label}
                     type="button"
@@ -611,12 +846,18 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
             <div className="space-y-1">
               <label className="block text-xs font-medium text-gray-700">
-                Detalles de manejo, insumos y clientes (opcional)
+                {isAgri
+                  ? 'Detalles de manejo, insumos y clientes (opcional)'
+                  : 'Describe tus funciones diarias, horarios, proveedores y clientes'}
               </label>
               <textarea
                 rows={5}
                 value={form.additionalNotes}
-                placeholder="Ej. Fumigamos cada viernes con extracto de neem o insecticida X; cosechamos martes y entregamos a hoteles en Cusco..."
+                placeholder={
+                  isAgri
+                    ? 'Ej. Fumigamos cada viernes con extracto de neem; cosechamos martes y entregamos a hoteles en Cusco...'
+                    : 'Ej. Atendemos de 11:30 a 16:00 h; compramos verduras martes y sábado; dependemos de agua para cocina y lavado...'
+                }
                 onChange={(e) => updateField('additionalNotes', e.target.value)}
                 className="w-full px-3 py-2.5 rounded-2xl border border-gray-200 bg-gray-50 text-sm text-gray-900 leading-relaxed focus:outline-none focus:border-[#12372A] focus:bg-white resize-none"
               />
@@ -624,31 +865,37 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           </div>
 
           {/* Resumen rápido antes de guardar */}
-          <div className="bg-[#E4F4EA]/70 border border-emerald-200/80 rounded-3xl p-4 space-y-2">
-            <p className="text-xs font-bold text-[#12372A]">
+          <div className="bg-lime-50 border border-lime-200/90 rounded-3xl p-4 space-y-2">
+            <p className="text-xs font-bold text-[#0F3D2E]">
               Resumen listo para personalizar tu plan
             </p>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
               <div>
-                <span className="text-[11px] text-gray-500 block">Empresa</span>
+                <span className="text-[11px] text-gray-500 block">Empresa y rubro</span>
                 <span className="font-semibold text-gray-900">
-                  {form.companyName || 'Sin nombre'}
+                  {form.companyName || 'Sin nombre'} · {form.sector}
                 </span>
               </div>
               <div>
-                <span className="text-[11px] text-gray-500 block">Cultivo y área</span>
+                <span className="text-[11px] text-gray-500 block">
+                  {isAgri ? 'Cultivo y área' : 'Oferta y capacidad'}
+                </span>
                 <span className="font-semibold text-gray-900">
                   {form.cropType || 'Por definir'} · {form.cultivatedArea || '—'}
                 </span>
               </div>
               <div>
-                <span className="text-[11px] text-gray-500 block">Suelo</span>
-                <span className="font-semibold text-gray-900">{form.soilType}</span>
+                <span className="text-[11px] text-gray-500 block">Ubicación</span>
+                <span className="font-semibold text-gray-900">
+                  {form.district || '—'}, {form.province}
+                </span>
               </div>
               <div>
-                <span className="text-[11px] text-gray-500 block">Riego y turno</span>
+                <span className="text-[11px] text-gray-500 block">
+                  {isAgri ? 'Riego y turno' : 'Uso de agua y reserva'}
+                </span>
                 <span className="font-semibold text-gray-900">
-                  {form.irrigationSystem || '—'} · {form.waterSchedule || '—'}
+                  {form.irrigationSystem || '—'} · {form.storage || '—'}
                 </span>
               </div>
             </div>
@@ -692,6 +939,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     </div>
   );
 };
+
+function eOrMatch(val: string): string {
+  const m = val.match(/[\d.,]+/);
+  return m ? m[0] : '50';
+}
 
 interface InputFieldProps {
   label: string;

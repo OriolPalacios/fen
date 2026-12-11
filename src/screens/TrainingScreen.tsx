@@ -8,6 +8,7 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
+import { isAgriSector } from '../data/defaults';
 import { t } from '../i18n/translations';
 import type { AiAnalysis, Language, MypeProfile } from '../types';
 
@@ -31,6 +32,7 @@ export const TrainingScreen: React.FC<TrainingScreenProps> = ({
   onToggleIrrigationStep,
 }) => {
   const irr = analysis.irrigationPlan;
+  const isAgri = isAgriSector(profile.sector);
   const steps = irr?.implementationSteps ?? [];
   const doneSteps = steps.filter((_, idx) => Boolean(irrigationStepsDone[idx])).length;
 
@@ -41,10 +43,12 @@ export const TrainingScreen: React.FC<TrainingScreenProps> = ({
           {t(language, 'trainTitle')}
         </h1>
         <p className="text-xs text-gray-500 mt-0.5">
-          {t(language, 'trainSub', {
-            crop: profile.cropType || 'cultivo',
-            soil: profile.soilType,
-          })}
+          {isAgri
+            ? t(language, 'trainSub', {
+                crop: profile.cropType || 'cultivo',
+                soil: profile.soilType,
+              })
+            : `${profile.sector} · ${profile.cropType || profile.activityType}`}
         </p>
       </div>
 
@@ -53,7 +57,9 @@ export const TrainingScreen: React.FC<TrainingScreenProps> = ({
         <div className="bg-white rounded-3xl p-4 border-2 border-lime-400/60 space-y-3.5 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-[#A3E635] text-[#0A261D] text-[10px] font-bold tracking-wider uppercase">
-              {t(language, 'trainingIrrigationBadge')}
+              {isAgri
+                ? t(language, 'trainingIrrigationBadge')
+                : 'GUÍA DE AHORRO DE AGUA'}
             </span>
             <span className="text-[11px] font-semibold text-[#12372A]">
               {t(language, 'stepsProgress', { done: doneSteps, total: steps.length })}

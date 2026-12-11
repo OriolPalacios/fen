@@ -10,6 +10,7 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { isAgriSector } from '../data/defaults';
 import {
   t,
   translateActionStatus,
@@ -62,6 +63,7 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
   const [showIrrigationSteps, setShowIrrigationSteps] = useState(false);
 
   const irr = analysis.irrigationPlan;
+  const isAgri = isAgriSector(profile.sector);
 
   const completedCount = analysis.actions.filter(
     (a) => actionStatuses[a.id] === 'Completada'
@@ -148,7 +150,9 @@ export const PlanScreen: React.FC<PlanScreenProps> = ({
         <div className="bg-gradient-to-br from-sky-50 via-white to-lime-50/80 rounded-3xl p-4 border-2 border-lime-400/60 space-y-3 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[#A3E635] text-[#0A261D]">
-              {t(language, 'optimalIrrigationTag')}
+              {isAgri
+                ? t(language, 'optimalIrrigationTag')
+                : 'EFICIENCIA HÍDRICA OPERATIVA'}
             </span>
             <span className="text-[10px] font-semibold text-sky-800">
               {irr.technicalSource}

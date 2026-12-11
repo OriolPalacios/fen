@@ -163,15 +163,23 @@ const VALID_SCREENS: ScreenId[] = [
 ];
 
 export function loadLastScreen(fallback: ScreenId): ScreenId {
-  const stored = safeRead<string | null>(KEYS.SCREEN, null);
-  if (stored && VALID_SCREENS.includes(stored as ScreenId)) {
-    return stored as ScreenId;
+  try {
+    const stored = sessionStorage.getItem(KEYS.SCREEN);
+    if (stored && VALID_SCREENS.includes(stored as ScreenId)) {
+      return stored as ScreenId;
+    }
+  } catch {
+    // ignore
   }
   return fallback;
 }
 
 export function saveLastScreen(screen: ScreenId): void {
-  safeWrite(KEYS.SCREEN, screen);
+  try {
+    sessionStorage.setItem(KEYS.SCREEN, screen);
+  } catch {
+    // ignore
+  }
 }
 
 export interface RegisterDraft {

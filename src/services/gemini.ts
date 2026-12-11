@@ -1,4 +1,4 @@
-import { generateLocalFallbackAnalysis } from '../data/defaults';
+import { generateLocalFallbackAnalysis, isAgriSector } from '../data/defaults';
 import {
   VERIFIED_SOURCES,
   formatKnowledgeBaseForPrompt,
@@ -233,18 +233,28 @@ function buildPrompt(
   language: Language,
   preliminaryRisks: AiAnalysis['risks']
 ): string {
+  const isAgri = isAgriSector(profile.sector);
   const languageRule =
     language === 'qu'
       ? `IDIOMA DE SALIDA OBLIGATORIO: RUNASIMI (QUECHUA CUSQUEÑO / QUECHUA SUREÑO DE CUSCO-COLLAO).
-   - Escribe TODOS los textos legibles para el usuario en Quechua Cusqueño auténtico, natural y claro para agricultores de Cusco (yaku, allpa, chakra, qarpay, qasa, chikchi, para, wayra, ruphay, puquy).
+   - Escribe TODOS los textos legibles para el usuario en Quechua Cusqueño auténtico, natural y claro para emprendedores de Cusco.
    - EXCEPCIÓN TÉCNICA: Mantén las claves JSON en inglés y los valores exactos de los enums "riskLevel"/"level" ("Alto"|"Moderado"|"Bajo"|"Información insuficiente") y "priority" ("Alta"|"Media"|"Baja").`
-      : `1. Toda la respuesta debe ser JSON válido en español, conciso, práctico y directo para el productor.`;
+      : `1. Toda la respuesta debe ser JSON válido en español, conciso, práctico y directo para la MYPE.`;
 
-  return `Eres el motor técnico agronómico de YakuSmart en Cusco, Perú.
-Recibes el perfil de la MYPE, el clima real de Open-Meteo, los riesgos preliminares evaluados y la BASE DE CONOCIMIENTO TÉCNICO VERIFICADA.
+  const sectorContext = isAgri
+    ? `BASE DE CONOCIMIENTO TÉCNICO VERIFICADA:\n${formatKnowledgeBaseForPrompt()}`
+    : `CONTEXTO DE RUBRO NO AGRÍCOLA (${profile.sector}):
+- Esta MYPE NO es agrícola; pertenece al rubro "${profile.sector}" (${profile.activityType}).
+- Oferta/productos: "${profile.cropType}". Capacidad/local: "${profile.cultivatedArea}". Uso de agua: "${profile.irrigationSystem}".
+- Funciones descritas por el usuario: "${profile.additionalNotes || 'Operación comercial diaria'}".
+- Adapta TODAS las recomendaciones al negocio real (atención al cliente, cadena de frío/insumos, rutas/logística, ahorro de agua en local/lavado, continuidad ante lluvias/cortes) usando fuentes verificadas (SENAMHI, GORE Cusco, SUNASS, PRODUCE, MINCETUR, INDECI).
+- En "pestsGuide", devuelve un arreglo vacío [] porque no aplica a este rubro.
+- En "irrigationPlan", recomienda medidas prácticas de eficiencia hídrica operativa para el local o negocio (aireadores, lavado por tandas, reserva limpia) con ahorros reales de agua, tiempo y dinero.`;
 
-BASE DE CONOCIMIENTO TÉCNICO VERIFICADA:
-${formatKnowledgeBaseForPrompt()}
+  return `Eres el motor técnico de resiliencia climática y operativa de YakuSmart en Cusco, Perú.
+Recibes el perfil de la MYPE, el clima real de Open-Meteo, los riesgos preliminares evaluados y la guía técnica.
+
+${sectorContext}
 
 PERFIL DE LA MYPE:
 ${JSON.stringify(profile, null, 2)}
@@ -422,8 +432,10 @@ function applySafetyGuardrails(
       }
     : fbIrr;
 
-  const rawPests =
-    Array.isArray(parsed.pestsGuide) && parsed.pestsGuide.length > 0
+  const isAgri = isAgriSector(profile.sector);
+  const rawPests = !isAgri
+    ? []
+    : Array.isArray(parsed.pestsGuide) && parsed.pestsGuide.length > 0
       ? parsed.pestsGuide
       : fallback.pestsGuide;
 
@@ -503,16 +515,18 @@ export async function generatePersonalizedAnalysis(
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    )}:generateContent`;
 
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
         contents: [
           {
+            role: 'user',
             parts: [{ text: buildPrompt(profile, weather, language, fallback.risks) }],
           },
         ],
@@ -529,11 +543,16 @@ export async function generatePersonalizedAnalysis(
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 140)}`);
+      throw new Error(`Gemini HTTP ${res.status}: ${errText}`);
     }
 
     const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parts = Array.isArray(data?.candidates?.[0]?.content?.parts)
+      ? (data.candidates[0].content.parts as { text?: string; thought?: boolean }[])
+      : [];
+    const rawText =
+      parts.find((p) => typeof p.text === 'string' && !p.thought)?.text ??
+      parts[0]?.text;
     if (!rawText) {
       throw new Error('Respuesta vacía de Gemini');
     }
@@ -543,9 +562,17 @@ export async function generatePersonalizedAnalysis(
     return { analysis: validated };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error consultando Gemini';
+    console.warn('[YakuSmart Gemini fallback]', message);
+    const friendlyWarning = message.includes('429')
+      ? language === 'qu'
+        ? 'Llaqta yuyaywan llamk’achkan (Gemini límite mensual hunt’asqa).'
+        : 'Modo local activo: el proyecto de Gemini alcanzó su límite mensual en AI Studio.'
+      : language === 'qu'
+        ? 'Llaqta yuyaywan llamk’achkan.'
+        : 'Modo local activo: usando motor técnico determinista.';
     return {
       analysis: fallback,
-      warning: `Respaldo determinista activo (${message}).`,
+      warning: friendlyWarning,
     };
   }
 }

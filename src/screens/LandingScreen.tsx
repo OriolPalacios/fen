@@ -8,6 +8,7 @@ interface LandingScreenProps {
   analysis: AiAnalysis;
   language: Language;
   onNavigate: (screen: ScreenId) => void;
+  onLoginClick?: () => void;
 }
 
 const WEEK_DAYS = ['Vie', 'Sáb', 'Dom', 'Lun', 'Mar', 'Mié', 'Jue'];
@@ -17,6 +18,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   analysis,
   language,
   onNavigate,
+  onLoginClick,
 }) => {
   const scheduleLower = (profile.waterSchedule || 'domingo').toLowerCase();
 
@@ -37,14 +39,25 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('register')}
-          className="w-full py-3 px-4 rounded-xl bg-[#A3E635] text-[#0A261D] font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#bef264] transition-colors cursor-pointer shadow-sm"
-        >
-          {t(language, 'landingCta')}
-          <ArrowRight className="w-4 h-4" />
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('register')}
+            className="w-full py-3 px-4 rounded-xl bg-[#A3E635] text-[#0A261D] font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#bef264] transition-colors cursor-pointer shadow-sm"
+          >
+            {t(language, 'landingCta')}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          {onLoginClick && (
+            <button
+              type="button"
+              onClick={onLoginClick}
+              className="w-full py-2.5 px-4 rounded-xl bg-white/12 text-white border border-white/25 font-semibold text-xs flex items-center justify-center gap-2 hover:bg-white/20 transition-colors cursor-pointer"
+            >
+              {t(language, 'login')}
+            </button>
+          )}
+        </div>
 
         {/* Inner Preview Card */}
         <div

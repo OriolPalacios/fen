@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
-import { FALLBACK_WEATHER, generateLocalFallbackAnalysis } from './data/defaults';
+import { LoginSectorModal } from './components/LoginSectorModal';
+import {
+  EMPTY_PROFILE,
+  FALLBACK_WEATHER,
+  SECTOR_DEMO_PROFILES,
+  generateLocalFallbackAnalysis,
+} from './data/defaults';
 import { BusinessScreen } from './screens/BusinessScreen';
 import { ClimateScreen } from './screens/ClimateScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -51,6 +57,7 @@ import {
   saveLastScreen,
   savePestStatuses,
   saveProfile,
+  saveRegisterDraft,
   saveRegistered,
   saveWhatsappPrefs,
   type FinanceData,
@@ -59,9 +66,7 @@ import {
 export function App() {
   const [language, setLanguage] = useState<Language>(() => loadLanguage());
   const [profile, setProfile] = useState<MypeProfile>(() => loadProfile());
-  const [screen, setScreen] = useState<ScreenId>(() =>
-    loadLastScreen(loadRegistered() ? 'home' : 'landing')
-  );
+  const [screen, setScreen] = useState<ScreenId>(() => loadLastScreen('landing'));
   const [weather, setWeather] = useState<WeatherData>(FALLBACK_WEATHER);
   const [analysis, setAnalysis] = useState<AiAnalysis>(() => {
     const p = loadProfile();
@@ -83,6 +88,7 @@ export function App() {
   });
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiWarning, setAiWarning] = useState<string | undefined>(undefined);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const [actionStatuses, setActionStatuses] = useState<Record<string, ActionStatus>>(() =>
     loadActionStatuses()
@@ -187,6 +193,29 @@ export function App() {
     void runWeatherAndAi(newProfile, true, language);
   };
 
+  const handleSelectSectorDemo = (sector: string) => {
+    const demo = SECTOR_DEMO_PROFILES[sector] ?? SECTOR_DEMO_PROFILES.Agropecuario;
+    setShowLoginModal(false);
+    setProfile(demo);
+    saveProfile(demo);
+    saveRegistered(true);
+    clearRegisterDraft();
+    clearCachedAnalysis();
+    setAnalysis(generateLocalFallbackAnalysis(demo, weather, language));
+    handleNavigate('home');
+    void runWeatherAndAi(demo, true, language);
+  };
+
+  const handleStartRegisterSector = (sector: string) => {
+    const draftProfile: MypeProfile = {
+      ...EMPTY_PROFILE,
+      sector,
+    };
+    setShowLoginModal(false);
+    saveRegisterDraft({ step: 1, form: draftProfile });
+    handleNavigate('register');
+  };
+
   const handleActionStatusChange = (actionId: string, status: ActionStatus) => {
     const next = { ...actionStatuses, [actionId]: status };
     setActionStatuses(next);
@@ -225,18 +254,32 @@ export function App() {
     <AppShell
       screen={screen}
       onNavigate={handleNavigate}
+      onLoginClick={() => setShowLoginModal(true)}
       aiSource={analysis.source}
       isAnalyzing={isAnalyzing}
       onRefreshAi={() => void runWeatherAndAi(profile, true, language)}
       language={language}
       onLanguageChange={handleLanguageChange}
     >
+      <LoginSectorModal
+        open={showLoginModal}
+        hasSavedProfile={loadRegistered()}
+        savedCompanyName={profile.companyName || 'Mi MYPE'}
+        onClose={() => setShowLoginModal(false)}
+        onContinueSaved={() => {
+          setShowLoginModal(false);
+          handleNavigate('home');
+        }}
+        onSelectSectorDemo={handleSelectSectorDemo}
+        onStartRegisterSector={handleStartRegisterSector}
+      />
       {screen === 'landing' && (
         <LandingScreen
           profile={profile}
           analysis={analysis}
           language={language}
           onNavigate={handleNavigate}
+          onLoginClick={() => setShowLoginModal(true)}
         />
       )}
       {screen === 'register' && (

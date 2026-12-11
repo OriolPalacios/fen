@@ -6,10 +6,12 @@ import {
   Bug,
   Building2,
   Droplets,
+  LogOut,
   MessageSquare,
   Sprout,
   TrendingUp,
 } from 'lucide-react';
+import { isAgriSector } from '../data/defaults';
 import { t, type TranslationKey } from '../i18n/translations';
 import type { Language, MypeProfile, ScreenId } from '../types';
 
@@ -80,6 +82,11 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
   language,
   onNavigate,
 }) => {
+  const isAgri = isAgriSector(profile.sector);
+  const visibleItems = MENU_ITEMS.filter(
+    (item) => isAgri || (item.id !== 'pests' && item.id !== 'production')
+  );
+
   return (
     <div className="space-y-4">
       <div>
@@ -92,7 +99,7 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
       </div>
 
       <div className="space-y-2.5">
-        {MENU_ITEMS.map((item) => (
+        {visibleItems.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -111,6 +118,17 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
           </button>
         ))}
       </div>
+
+      <button
+        type="button"
+        onClick={() => onNavigate('landing')}
+        className="w-full py-3 px-4 rounded-2xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 flex items-center justify-center gap-2 hover:bg-gray-50 cursor-pointer"
+      >
+        <LogOut className="w-4 h-4 text-gray-500" />
+        {language === 'qu'
+          ? 'Qallariyman kutiy / Rubro tikray'
+          : 'Volver a inicio de sesión / Cambiar rubro'}
+      </button>
     </div>
   );
 };
